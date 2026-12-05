@@ -1,0 +1,106 @@
+# For the benefit of emacs users: -*- shell-script -*-
+###########################
+# xbindkeys configuration #
+###########################
+#
+# Version: 1.8.7
+#
+# If you edit this file, do not forget to uncomment any lines
+# that you change.
+# The pound(#) symbol may be used anywhere for comments.
+#
+# To specify a key, you can use 'xbindkeys --key' or
+# 'xbindkeys --multikey' and put one of the two lines in this file.
+#
+# The format of a command line is:
+#    "command to start"
+#       associated key
+#
+#
+# A list of keys is in /usr/include/X11/keysym.h and in
+# /usr/include/X11/keysymdef.h
+# The XK_ is not needed.
+#
+# List of modifier:
+#   Release, Control, Shift, Mod1 (Alt), Mod2 (NumLock),
+#   Mod3 (CapsLock), Mod4, Mod5 (Scroll).
+#
+
+# The release modifier is not a standard X modifier, but you can
+# use it if you want to catch release events instead of press events
+
+# By defaults, xbindkeys does not pay attention with the modifiers
+# NumLock, CapsLock and ScrollLock.
+# Uncomment the lines above if you want to pay attention to them.
+
+
+#keystate_numlock = enable
+#keystate_capslock = enable
+#keystate_scrolllock= enable
+
+
+# Examples of commands:
+
+"xbindkeys_show" 
+  control+shift + q
+
+# set directly keycode (here control + f with my keyboard)
+#"xterm"
+#  c:41 + m:0x4
+
+# specify a mouse button
+#"xterm"
+#  control + b:2
+
+#"xterm -geom 50x20+20+20"
+#   Shift+Mod2+alt + s
+#
+## set directly keycode (here control+alt+mod2 + f with my keyboard)
+#"xterm"
+#  alt + c:0x29 + m:4 + mod2
+#
+## Control+Shift+a  release event starts rxvt
+#"rxvt"
+#  release+control+shift + a
+#
+## Control + mouse button 2 release event starts rxvt
+#"rxvt"
+#  Control + b:2 + Release
+
+"kitty --start-as=maximized"
+	control+alt + t
+
+"passmenu-otp -i "
+	control+alt + p
+
+"xkb-switch -n && xkb-switch | tr '[:lower:]' '[:upper:]' > ~/.config/vim/keyboard_layout"
+	control+alt + space
+
+"networkmanager_dmenu -i "
+	control+alt + n 
+
+"warpd --hint2 --click 1"
+	control+alt + Return
+
+"dmenu-emoji | dmenu -i -l 10 | awk '{print $1}' | tr -d '\n' | xclip -selection clipboard"
+	control+alt + j
+
+#"sh -c 'sleep 1 && scrot -s - | xclip -selection clipboard -t image/png'"#what works in xfce
+#	control + alt + print
+
+
+# These two, due to the Release, are incompatible with key-holding. Oh well
+
+# Control + Down  -> PageDown
+"xdotool key --clearmodifiers Page_Down "
+    Control+Mod2 + Down + Release
+#    #m:0x14 + c:116 #Numlock agnostic
+
+# Control + Up -> PageUp
+"xdotool key --clearmodifiers Page_Up "
+    Control+Mod2 + Up + Release
+#    #m:0x14 + c:111 #Numlock agnostic
+
+##################################
+# End of xbindkeys configuration #
+##################################

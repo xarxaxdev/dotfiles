@@ -17,18 +17,7 @@ local redshift = require("redshift")
 local snap_edge = require("snap_edge")
 
 local naughty = require("naughty")
-local dmenu = {
-    font  = "Droid Sans Mono-24",
-    -- bg    = "#59e1e3", 
-    bg    = "#8134DF", 
-    fg    = "#000000",
-    lines = 7,
-}
 
-local function dmenu_cmd(extra)
-    return string.format("dmenu -i -fn '%s' -l %d -nb '%s' -nf '%s' %s",
-        dmenu.font, dmenu.lines, dmenu.bg, dmenu.fg, extra or "")
-end
 
 
 
@@ -82,13 +71,12 @@ local globalkeys = gears.table.join(
     -- Launcher on Super alone (look at autostart/xcape to see why this key combo)
     awful.key({ "Control" }, "Escape", function()
     awful.spawn.with_shell(
-        "j4-dmenu-desktop --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log" ..
-        ' --dmenu="' .. dmenu_cmd() .. '"')
+        "j4-dmenu-desktop --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
 end),
     -- Omni finder
     awful.key({ "Control", "Mod1" }, "f", function()
-    awful.spawn.with_shell(
-        "fd . $HOME -t f | " .. dmenu_cmd("-p 'Open:'") .. " | xargs -r -d '\\n' xdg-open")
+        awful.spawn.with_shell(
+        "fd . $HOME -t f | dmenu -i -p 'Open:' | xargs -r -d '\\n' xdg-open")
 end),
     -- Changing workspace (tag in  awesomewm)
     awful.key({ "Control","Mod1" }, "Left",  function()

@@ -21,13 +21,8 @@ set linebreak
 cmap w!! w !sudo tee > /dev/null %
 
 
-" autocmd BufRead,BufNewFile /tmp/calcurse*,~/.calcurse/notes/* set filetype=markdown
-" Disable syntax highlighting for CSV
-autocmd BufRead,BufNewFile *.csv syntax off
-autocmd BufRead,BufNewFile *.tsv syntax off
 " Treat CSVs as plain text (for plugins)
-autocmd BufRead,BufNewFile *.csv setfiletype text | syntax off
-autocmd BufRead,BufNewFile *.tsv setfiletype text | syntax off
+autocmd BufRead,BufNewFile *.csv,*.tsv setlocal filetype=text syntax=OFF
 " Mojo files are python files
 au BufRead,BufNewFile *.mojo set filetype=python
 

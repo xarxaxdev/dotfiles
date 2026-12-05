@@ -1,0 +1,27 @@
+-- widgets.lua
+local awful = require("awful")
+local wibox = require("wibox")
+
+local function pad(w) return wibox.container.margin(w, 6, 6, 0, 0) end
+
+local W = {}
+
+W.keyboard = pad(awful.widget.keyboardlayout())
+
+W.temps = pad(awful.widget.watch(
+    [[bash -c "sensors | grep temp1 | awk '{gsub(/\+/, \"\", $2); printf \"%d°C \", $2} END {print \"\"}'"]], 5))
+
+W.battery = pad(awful.widget.watch(
+    [[bash -c "echo 🔋$(cat /sys/class/power_supply/BAT1/capacity)%"]], 30))
+
+W.cpu = pad(awful.widget.watch(
+    [[bash -c "vmstat 1 2 | awk 'END {printf \"💻%d%%\", 100-$15}'"]], 2))
+
+W.gpu = pad(awful.widget.watch(
+    [[bash -c "nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits | awk '{printf \"🎮%s°C\", $1}'"]], 2))
+
+local clock = wibox.widget.textclock("%a %d.%m.%Y %H:%M")
+awful.widget.calendar_popup.month():attach(clock, "br")
+W.clock = pad(clock)
+
+return W

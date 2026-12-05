@@ -2,12 +2,8 @@ These are my public dotfiles. Use with:
 
 
 ```
-git clone https://github.com/xarxaxdev/dotfiles ~/dotfiles
 
+curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | bash
 
-cd ~/dotfiles && stow */
-
-# possibly also
-./setup.sh
 
 ```

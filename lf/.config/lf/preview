@@ -16,7 +16,7 @@ case "$(basename "$file" | tr '[A-Z]' '[a-z]')" in
 *.tar*) tar tf "$file" ;;
 *.zip) unzip -l "$file" ;;
 *.rar) unrar l "$file" ;;
-*.7z) 7z l "$file" ;;
+*.zip|*.rar|*.7z|*.tgz|*.txz|*.cbz|*.cbr) 7zz l "$file" ;;
 *.avi|*.mp4|*.mkv)
 	thumbnail="$TEMPDIR/thumbnail.png"
 	ffmpeg -y -i "$file" -vframes 1 "$thumbnail"

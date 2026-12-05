@@ -14,8 +14,6 @@ TEMPDIR="${XDG_CACHE_HOME:-$HOME/.cache}"
 file="$1"; shift
 case "$(basename "$file" | tr '[A-Z]' '[a-z]')" in
 *.tar*) tar tf "$file" ;;
-*.zip) unzip -l "$file" ;;
-*.rar) unrar l "$file" ;;
 *.zip|*.rar|*.7z|*.tgz|*.txz|*.cbz|*.cbr) 7zz l "$file" ;;
 *.avi|*.mp4|*.mkv)
 	thumbnail="$TEMPDIR/thumbnail.png"

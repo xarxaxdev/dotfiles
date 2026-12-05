@@ -1,0 +1,124 @@
+set wildmenu
+set wildmode=longest:full,full
+
+set fileencoding=utf-8
+autocmd FileType csv setlocal foldmethod=manual nofoldenable
+
+
+" enable shared data, so that marks survive vim sessions
+" set shada='100,<50,s10,h
+
+set encoding=utf-8
+" set number
+set clipboard=unnamedplus
+imap <C-s> <esc>:w<CR>a
+set ts=4 sw=4
+set guifont=Monaco:h20
+" turn hybrid line numbers on
+set number relativenumber
+set nu rnu
+set linebreak
+cmap w!! w !sudo tee > /dev/null %
+
+
+" autocmd BufRead,BufNewFile /tmp/calcurse*,~/.calcurse/notes/* set filetype=markdown
+" Disable syntax highlighting for CSV
+autocmd BufRead,BufNewFile *.csv syntax off
+autocmd BufRead,BufNewFile *.tsv syntax off
+" Treat CSVs as plain text (for plugins)
+autocmd BufRead,BufNewFile *.csv setfiletype text | syntax off
+autocmd BufRead,BufNewFile *.tsv setfiletype text | syntax off
+" Mojo files are python files
+au BufRead,BufNewFile *.mojo set filetype=python
+
+" Tried doing this internally, but at the end I made the same shortcut for 
+" switching my keyboard globally also write the current keyboard layout here
+" after successfully changing it (in .xbindkeys)
+let g:keyboard_layout = '!!'
+
+
+
+
+
+function! GetKeyboardLayoutFromFile()
+  let path = expand('~/.config/vim/keyboard_layout')
+  let max_attempts = 5
+  let delay = 50  " milliseconds
+  let attempt = 0
+
+  while attempt < max_attempts
+    if filereadable(path)
+      let lines = readfile(path)
+      if len(lines) > 0
+        let line = trim(lines[0])
+        return line !=# '' ? toupper(strpart(line, 0, 2)) : '??'
+      endif
+    endif
+    let attempt += 1
+    execute 'sleep ' . delay . 'm'
+  endwhile
+
+  return '??'
+endfunction
+
+
+function! UpdateKeyboardLayout(timer)
+  let g:keyboard_layout = GetKeyboardLayoutFromFile()
+  redrawstatus
+endfunction
+
+" Start a repeating timer that calls UpdateKeyboardLayout every 500 ms
+if exists('*timer_start')
+  let g:kblayout_timer = timer_start(100, 'UpdateKeyboardLayout', {'repeat': -1})
+endif 
+
+set cmdheight=3
+set laststatus=2
+set statusline=%f\ %l,%c\ %p%%\ [%{mode()}]
+set statusline+=\ %{g:keyboard_layout}
+
+
+
+
+" remap :w save to space button in normal mode
+nnoremap <space><space> :w<CR>zz
+" recenter after vertical movements 
+nnoremap n nzz
+nnoremap N Nzz
+nnoremap <Up> kzz
+nnoremap <Down> jzz
+nnoremap <C-d> <C-d>zz
+nnoremap <C-u> <C-u>zz
+nnoremap <PageUp> <PageUp>zz
+nnoremap <PageDown> <PageDown>zz
+
+
+
+nnoremap <A-j> :m .+1<CR>==
+nnoremap <A-k> :m .-2<CR>==
+inoremap <A-j> <Esc>:m .+1<CR>==gi
+inoremap <A-k> <Esc>:m .-2<CR>==gi
+vnoremap <A-j> :m '>+1<CR>gv=gv
+vnoremap <A-k> :m '<-2<CR>gv=gv
+
+" for vim-Polyglot
+set nocompatible
+let g:polyglot_disabled = ['markdown']
+
+
+
+
+" Note that most plugin managers will do this automatically.
+filetype plugin indent on
+
+" This enables Vim's and neovim's syntax-related features. Without this, some
+" VimTeX features will not work (see ":help vimtex-requirements" for more
+" info).
+syntax enable
+
+" Viewer options: One may configure the viewer either by specifying a built-in
+" viewer method:
+let g:vimtex_view_method = 'zathura'
+" echo ">^.^<"
+"
+"

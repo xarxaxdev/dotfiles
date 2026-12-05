@@ -1,0 +1,12 @@
+let g:netrw_dirhistmax  =10
+let g:netrw_dirhistcnt =8
+let g:netrw_dirhist_8='/etc/libvirt/qemu/networks'
+let g:netrw_dirhist_7='/etc/libvirt/qemu'
+let g:netrw_dirhist_6='/etc/libvirt/qemu/autostart'
+let g:netrw_dirhist_5='/etc/libvirt/qemu'
+let g:netrw_dirhist_4='/home/xarxax/temp'
+let g:netrw_dirhist_3='/etc/NetworkManager/system-connections'
+let g:netrw_dirhist_2='/home/xarxax/.config'
+let g:netrw_dirhist_1='/home/xarxax/temp'
+let g:netrw_dirhist_0='/home/xarxax/charite/voice_biomarker'
+let g:netrw_dirhist_9='/home/xarxax/charite/voice_biomarker/src'

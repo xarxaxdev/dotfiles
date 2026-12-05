@@ -35,7 +35,7 @@ case "$(basename "$file" | tr '[A-Z]' '[a-z]')" in
 	;;
 *.svg)
 	thumbnail="$TEMPDIR/thumbnail.png"
-	convert "$file" "$thumbnail"
+	magick "$file" "$thumbnail"
 	preview "$thumbnail"
 	;;
 *) cat "$file" ;; #lf_bat_preview "$file" ;;

@@ -1,0 +1,132 @@
+set previewer ~/.config/lf/preview
+set cleaner ~/.config/lf/cleaner
+
+#!/bin/bash
+
+# This uses the kitten standalone binary from kitty to get the pixel sizes
+# since we can't do IOCTLs directly. Fortunately, kitten is a static exe
+# pre-built for every Unix like OS under the sun.
+
+
+# Basic Settings
+set hidden true
+set ignorecase true
+set icons true
+# "latest modified first"
+set sortby time
+set reverse
+
+
+cmd open ${{    
+
+    # filename-based overrides
+    case "$(basename "$f")" in
+        *.sh|*.bash|*.py|*.lua)
+          vim "$f"
+          exit
+          ;;
+        Dockerfile|Makefile)
+          vim "$f"
+          exit 
+          ;;
+    esac
+
+    test -L "$f" && f=$(readlink -f "$f")    
+    case "$(file --mime-type "$f" -b)" in    
+        text/*) vim "$f";;    
+        */txt) vim "$f";;    
+        */json) fx "$f";;
+        #image/vnd.djvu|application/pdf|application/postscript) zathura $fx  ;;
+        */pdf) tdf "$f" 2> /dev/null ;;
+	    */mp3) mpv --vo=kitty --vo-kitty-use-shm=yes "$f"  ;;
+	    */wav) mpv --vo=kitty --vo-kitty-use-shm=yes "$f"  ;;
+	    video/*) mpv --vo=kitty --vo-kitty-use-shm=yes --really-quiet   "$f" ;;
+	    audio/*) mpv --vo=kitty --vo-kitty-use-shm=yes "$f" ;;
+	    #video/*) mpv --vo=kitty --vo-kitty-use-shm=yes --profile=sw-fast "$fx"  ;;
+	    #video/*) vlc "$fx";;
+    *) printf '%s\n' "$fx" | while IFS= read -r f; do xdg-open "$f" >/dev/null 2>&1 & done;;
+    esac    
+}}  
+
+
+# Custom Functions
+cmd mkdir ${{
+  printf "Directory Name: "
+  read ans
+  mkdir "$ans"
+}}
+
+cmd mkfile ${{
+  printf "File Name: "
+  read ans
+  $EDITOR "$ans"
+}}
+
+cmd setwallpaper ${{
+    setwallpaper "$f"
+}}
+
+
+# Trash bindings
+cmd trash ${{
+    set -f
+    #if gio trash 2>/dev/null; then
+        gio trash "$fx"
+    #else
+    #    mkdir -p ~/.trash
+    #    mv -- "$fx" ~/.trash
+    #fi
+}}
+
+cmd trash-restore %{{
+  set -f
+  ft=$(basename -a $fx|sed -e 's/^/trash:\/\/\//')
+  gio trash --restore $ft
+  echo 'restored' $(basename -a $fx)
+}}
+
+# Archive bindings
+cmd unarchive ${{
+  case "$f" in
+      *.zip) unzip "$f" ;;
+      *.tar.gz) tar -xzvf "$f" ;;
+      *.tar.bz2) tar -xjvf "$f" ;;
+      *.tar) tar -xvf "$f" ;;
+      *) echo "Unsupported format" ;;
+  esac
+}}
+
+
+# Bindings
+#map d
+map m
+
+
+# Basic Functions
+map . set hidden!
+map DD trash
+map p paste
+map d cut
+map y copy
+map <enter> open
+map R reload
+map mf mkfile
+map md mkdir
+map c clear
+
+# Movement
+map gD cd ~/Documents
+map gd cd ~/Downloads
+map gP cd ~/Pictures
+map gc cd ~/.config
+map gW cd /data/cephfs-1/work/groups/mittermaier
+map gv cd ~/Videos
+map gs cd ~/.local/bin
+map gS cd /data/cephfs-1/scratch/groups/mittermaier
+map ga cd ~/.local/share/applications
+map gb cd ~/bash_imports
+map gt cd ~/.local/share/Trash/files
+map gw cd ~/Downloads/amazigh_thesis
+map gl cd ~/work/logs
+map gp cd ~/personal_projects
+map gm cd ~/Music

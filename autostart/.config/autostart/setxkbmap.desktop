@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Disable_Caps_Lock
+Comment=Should (in theory) replace Caps lock for Escape
+Exec=setxkbmap -option caps:escape
+OnlyShowIn=X-Cinnamon;XFCE;
+

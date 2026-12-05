@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Xcape
+GenericName=Allows Super Key to be pressed alone
+Comment=Allows Super Key to be pressed alone
+Exec=sh -c "xcape -e 'Super_L=Control_L|Escape'"
+OnlyShowIn=X-Cinnamon;XFCE;
+Terminal=false
+Type=Application
+Categories=Utility;
+Hidden=false
+

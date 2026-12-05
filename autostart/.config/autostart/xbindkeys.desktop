@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=XDG_and_pass_setup
+Comment=This is the only way I found out to store my password manager under XDG standards and have it ready on desktop launch
+Exec=bash -c 'xbindkeys -f "$XDG_CONFIG_HOME/xbindkeys/config"'
+OnlyShowIn=X-Cinnamon;XFCE

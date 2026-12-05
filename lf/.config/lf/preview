@@ -30,7 +30,7 @@ case "$(basename "$file" | tr '[A-Z]' '[a-z]')" in
     ;;
 *.ttf|*.otf|*.woff)
 	thumbnail="$TEMPDIR/thumbnail.png"
-	fontpreview -i "$file" -o "$thumbnail"
+	fontpreview -i "$file" -o "$thumbnail" 2>/dev/null
 	preview "$thumbnail"
 	;;
 *.svg)

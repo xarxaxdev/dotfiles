@@ -2,6 +2,14 @@
 # curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | bash
 set -euo pipefail
 
+enable_timers() {
+  command -v systemctl >/dev/null || return 0
+  [[ -f $HOME/.config/systemd/user/pkg_backup.timer ]] || return 0
+  systemctl --user daemon-reload \
+    && systemctl --user enable --now pkg_backup.timer \
+    || echo "warning: could not enable pkg_backup.timer (no user session?)" >&2
+}
+
 install_pkgs() {
   if command -v apt-get >/dev/null; then
     sudo apt-get update && sudo apt-get install -y "$@"
@@ -55,6 +63,9 @@ main() {
       [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
   done
   stow --no-folding -t "$HOME" */
+
+  enable_timers
+
   setup_git_profiles
 
   desktop_settings "$dir"

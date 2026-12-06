@@ -1,0 +1,7 @@
+[Unit]
+Description=Run pkg_backup.sh
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/pkg_backup.sh
+

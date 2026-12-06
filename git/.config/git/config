@@ -9,8 +9,6 @@
 [credential]
 	helper = cache
 
-[http]
-	sslBackend = openssl
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f

@@ -2,7 +2,10 @@ These are my public dotfiles. Use with:
 
 
 ```
+# setup users/basic security
+curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh | bash
 
+# setup dotfiles
 curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | bash
 
 

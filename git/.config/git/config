@@ -1,0 +1,35 @@
+[user]
+	name = xarxaxdev
+	email = xarxax.dev@gmail.com
+
+[core]
+    sshCommand = "ssh -i ~/.ssh/git_key"
+	editor = vim 
+
+[credential]
+	helper = cache
+
+[http]
+	sslBackend = openssl
+
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+
+[lfs "transfer"]
+	enablehrefrewrite = true
+
+
+[merge]
+	tool = vimdiff
+	conflictstyle = diff3
+
+[mergetool "vimdiff"]
+	cmd = vim -f -c \"set background=dark\" -c \"colorscheme desert\" -c \"MergetoolStart\" \"$MERGED\" \"$BASE\" \"$LOCAL\" \"$REMOTE\"
+
+[include]
+    path = ~/.config/git/profiles
+
+

@@ -24,20 +24,37 @@ desktop_settings() {
   fi
 }
 
+setup_git_profiles() {
+  [[ -r /dev/tty ]] || return 0
+  local d=$HOME/.config/git name gitdir user email key f
+  mkdir -p "$d"
+  while read -rp "git profile name (empty to finish): " name < /dev/tty && [[ -n $name ]]; do
+    f=$d/config-$name
+    [[ -f $f ]] && { echo "config-$name exists, skipping"; continue; }
+    read -rp "  directory (e.g. ~/$name/): " gitdir < /dev/tty
+    read -rp "  user.name: "  user  < /dev/tty
+    read -rp "  user.email: " email < /dev/tty
+    read -rp "  ssh key path (empty for none): " key < /dev/tty
+    git config --file "$f" user.name  "$user"
+    git config --file "$f" user.email "$email"
+    [[ -n $key ]] && git config --file "$f" core.sshCommand "ssh -i $key -o IdentitiesOnly=yes"
+    git config --file "$d/profiles" "includeIf.gitdir/i:${gitdir%/}/.path" "$f"
+  done
+}
+
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
-
-  install_pkgs git stow curl ghostscript vim kitty
+  if command -v apt-get >/dev/null; then vim_pkg=vim-gtk3; else vim_pkg=gvim; fi
+  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" kitty
 
   [[ -d $dir/.git ]] || git clone "$repo" "$dir"
   cd "$dir"
-
-  # install_ripgrep, install_fzf, ... go here, before stowing
 
   for f in .bashrc .bash_profile .profile .bash_logout; do
       [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
   done
   stow --no-folding -t "$HOME" */
+  setup_git_profiles
 
   desktop_settings "$dir"
 }

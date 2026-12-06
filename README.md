@@ -3,6 +3,7 @@ These are my public dotfiles. Use with:
 
 ```
 # setup users/basic security
+# run as root ONLY the first time you connect
 curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh | bash
 
 # setup dotfiles

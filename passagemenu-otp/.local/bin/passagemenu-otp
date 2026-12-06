@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# passagemenu-otp: dmenu frontend for passage.
+# Lists all entries. Entries with an otpauth://totp/ line yield a TOTP code,
+# all others yield their first line (the password).
+shopt -s nullglob globstar
+
+: "${XDG_DATA_HOME:=$HOME/.local/share}"
+export PASSAGE_DIR="${PASSAGE_DIR:-$XDG_DATA_HOME/passage/store}"
+export PASSAGE_IDENTITIES_FILE="${PASSAGE_IDENTITIES_FILE:-$XDG_DATA_HOME/passage/identities}"
+export PATH="$HOME/.local/bin:$PATH"
+
+typeit=0
+if [[ ${1:-} == "--type" ]]; then typeit=1; shift; fi
+
+if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+  menu=${PASSAGEMENU_MENU:-dmenu-wl}; typer="ydotool type --file -"
+  clip_set() { wl-copy; }; clip_get() { wl-paste -n; }; clip_clear() { wl-copy --clear; }
+elif [[ -n ${DISPLAY:-} ]]; then
+  menu=${PASSAGEMENU_MENU:-dmenu};    typer="xdotool type --clearmodifiers --file -"
+  clip_set() { xclip -selection clipboard; }
+  clip_get() { xclip -o -selection clipboard; }
+  clip_clear() { printf '' | xclip -selection clipboard; }
+else
+  echo "passagemenu-otp: no Wayland or X11 display" >&2; exit 1
+fi
+
+files=( "$PASSAGE_DIR"/**/*.age )
+files=( "${files[@]#"$PASSAGE_DIR/"}" )
+files=( "${files[@]%.age}" )
+
+entry=$(printf '%s\n' "${files[@]}" | $menu "$@")
+[[ -n $entry ]] || exit 0
+
+content=$(passage show "$entry") || exit 1
+uri=$(grep -m1 '^otpauth://totp/' <<<"$content")
+
+if [[ -n $uri ]]; then
+  param() { sed -n "s/.*[?&]$1=\([^&]*\).*/\1/p" <<<"$uri" | head -1; }
+  secret=$(param secret | tr -d ' ' | tr 'a-z' 'A-Z')
+  algo=$(param algorithm);  algo=${algo:-SHA1}
+  digits=$(param digits);   digits=${digits:-6}
+  period=$(param period);   period=${period:-30}
+  [[ -n $secret ]] || exit 1
+  value=$(oathtool --totp="${algo,,}" -b -d "$digits" -s "${period}s" "$secret") || exit 1
+else
+  value=$(head -n1 <<<"$content")
+fi
+unset content uri secret
+
+if (( typeit )); then
+  printf %s "$value" | $typer
+else
+  printf %s "$value" | clip_set
+  # clear after 45s, but only if the clipboard still holds this value
+  ( sleep 45; [[ $(clip_get 2>/dev/null) == "$value" ]] && clip_clear ) >/dev/null 2>&1 &
+  disown
+fi

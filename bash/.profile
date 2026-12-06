@@ -13,7 +13,10 @@ export XDG_STATE_HOME="${HOME}/.local/state"
 
 export EDITOR="vim"
 export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
+export PASSAGE_DIR="$XDG_DATA_HOME/passage/store"
+export PASSAGE_IDENTITIES_FILE="$XDG_DATA_HOME/passage/identities"
 export PKG_BACKUP_PATH="$XDG_DATA_HOME/pkg_backup"
+
 
 export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 #This makes conda environments in python not whiny
 # prepend to PATH unless already present; the last call ends up first

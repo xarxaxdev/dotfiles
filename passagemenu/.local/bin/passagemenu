@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# passagemenu: dmenu frontend for passage
+shopt -s nullglob globstar
+
+typeit=0
+if [[ ${1:-} == "--type" ]]; then typeit=1; shift; fi
+
+if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+  menu=${PASSAGEMENU_MENU:-dmenu-wl}; typer="ydotool type --file -"
+elif [[ -n ${DISPLAY:-} ]]; then
+  menu=${PASSAGEMENU_MENU:-dmenu};    typer="xdotool type --clearmodifiers --file -"
+else
+  echo "passagemenu: no Wayland or X11 display" >&2; exit 1
+fi
+
+prefix=${PASSAGE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/passage/store}
+files=( "$prefix"/**/*.age )
+files=( "${files[@]#"$prefix"/}" )
+files=( "${files[@]%.age}" )
+
+entry=$(printf '%s\n' "${files[@]}" | $menu "$@")
+[[ -n $entry ]] || exit 0
+
+if (( typeit )); then
+  passage show "$entry" | { IFS= read -r pw; printf %s "$pw"; } | $typer
+else
+  passage show -c "$entry" 2>/dev/null
+fi

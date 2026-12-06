@@ -70,7 +70,9 @@
 "kitty --start-as=maximized"
 	control+alt + t
 
-"passmenu-otp -i "
+#"passmenu-otp -i "
+#	control+alt + p
+"passagemenu -i" # postquant security
 	control+alt + p
 
 "xkb-switch -n && xkb-switch | tr '[:lower:]' '[:upper:]' > ~/.config/vim/keyboard_layout"

@@ -1,7 +1,8 @@
 #
-# ~/.profile 
+# ~/.profile: environment for every login path (TTY, SSH, display manager)
+# POSIX sh only. No bashisms, because the DM may run this under dash.
 #
-# Runs at each login
+   
 
 
 # XDG standard
@@ -15,8 +16,12 @@ export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
 export PKG_BACKUP_PATH="$XDG_DATA_HOME/pkg_backup"
 
 export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 #This makes conda environments in python not whiny
-export PATH="/opt/BSManager:$PATH"
-export PATH="$HOME/.local/bin:$PATH"
-[ -d "$HOME/google-cloud-sdk/bin" ] && export PATH="$HOME/google-cloud-sdk/bin:$PATH"
-
-
+# prepend to PATH unless already present; the last call ends up first
+path_prepend() {
+  case ":$PATH:" in *":$1:"*) ;; *) PATH="$1:$PATH" ;; esac
+}
+[ -d /opt/BSManager ] && path_prepend /opt/BSManager
+[ -d "$HOME/google-cloud-sdk/bin" ] && path_prepend "$HOME/google-cloud-sdk/bin"
+path_prepend "$HOME/.local/bin"
+export PATH
+unset -f path_prepend

@@ -1,9 +1,9 @@
 #
 # ~/.bash_profile 
 #
-# Runs for tty sessions
+# login shells: TTY, SSH login
+
 
 [ -f ~/.profile ] && . ~/.profile
 [[ -f ~/.bashrc ]] && . ~/.bashrc
-
 

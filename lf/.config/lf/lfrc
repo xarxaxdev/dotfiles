@@ -21,7 +21,7 @@ cmd open ${{
 
     # filename-based overrides
     case "$(basename "$f")" in
-        *.sh|*.bash|*.py|*.lua)
+        *.sh|*.bash|*.py|*.lua|*.tmp)
           vim "$f"
           exit
           ;;
@@ -117,6 +117,7 @@ map c clear
 # Movement
 map gD cd ~/Documents
 map gd cd ~/Downloads
+map gf cd ~/dotfiles
 map gP cd ~/Pictures
 map gc cd ~/.config
 map gW cd /data/cephfs-1/work/groups/mittermaier

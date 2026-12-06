@@ -7,3 +7,11 @@ curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | 
 
 
 ```
+
+This is how my dotfiles deal with bash setup (sourcing from bash_profile both profile and bashrc):
+
+![Startup files decision tree](repo_startup_bash.svg)
+
+This is the default flow for these files in any machine (no sourcing):
+
+![Startup files decision tree](default_startup_bash.svg)

@@ -44,8 +44,9 @@ setup_git_profiles() {
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
-  if command -v apt-get >/dev/null; then vim_pkg=vim-gtk3; else vim_pkg=gvim; fi
-  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" kitty
+  if command -v apt-get >/dev/null; then vim_pkg=vim-gtk3 oath_pkg=oathtool
+  else vim_pkg=gvim oath_pkg=oath-toolkit; fi
+  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" kitty
 
   [[ -d $dir/.git ]] || git clone "$repo" "$dir"
   cd "$dir"

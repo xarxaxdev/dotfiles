@@ -34,8 +34,8 @@ main() {
 
   # install_ripgrep, install_fzf, ... go here, before stowing
 
-  for f in .bashrc .profile .bash_logout; do
-    [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
+  for f in .bashrc .bash_profile .profile .bash_logout; do
+      [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
   done
   stow --no-folding -t "$HOME" */
 

@@ -44,10 +44,11 @@ setup_git_profiles() {
     read -rp "  parent directory for this profile (e.g. ~/$name/), empty = default for all repos: " gitdir < /dev/tty
     read -rp "  commit author name (user.name): " user < /dev/tty
     read -rp "  commit email (user.email): " email < /dev/tty
-    read -rp "  ssh private key path, e.g. ~/.ssh/git_$name (empty = default): " key < /dev/tty
+    read -rp "  ssh private key path, e.g. ~/.ssh/git_$name (empty = ~/.ssh/git_$name): " key < /dev/tty
     git config --file "$f" user.name  "$user"
     git config --file "$f" user.email "$email"
-    [[ -n $key ]] && git config --file "$f" core.sshCommand "ssh -i $key -o IdentitiesOnly=yes"
+    key=${key:-"~/.ssh/git_$name"}
+    git config --file "$f" core.sshCommand "ssh -i $key -o IdentitiesOnly=yes"
     if [[ -z $gitdir ]]; then
       # default profile: replace any previous one and put it FIRST so specific profiles override it
       git config --file "$d/profiles" --unset-all include.path 2>/dev/null || true

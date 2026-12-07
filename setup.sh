@@ -34,19 +34,30 @@ desktop_settings() {
 
 setup_git_profiles() {
   [[ -r /dev/tty ]] || return 0
-  local d=$HOME/.config/git name gitdir user email key f
+  local d=$HOME/.config/git name gitdir user email key f tmp
   mkdir -p "$d"
-  while read -rp "git profile name (empty to finish): " name < /dev/tty && [[ -n $name ]]; do
+  echo "Git profiles: a profile sets name, email and ssh key for repos under a directory."
+  echo "Leave the directory empty to make it the default for ALL repos (specific directories override it)."
+  while read -rp "profile name, e.g. work, personal (empty to finish): " name < /dev/tty && [[ -n $name ]]; do
     f=$d/config-$name
     [[ -f $f ]] && { echo "config-$name exists, skipping"; continue; }
-    read -rp "  directory (e.g. ~/$name/): " gitdir < /dev/tty
-    read -rp "  user.name: "  user  < /dev/tty
-    read -rp "  user.email: " email < /dev/tty
-    read -rp "  ssh key path (empty for none): " key < /dev/tty
+    read -rp "  parent directory for this profile (e.g. ~/$name/), empty = default for all repos: " gitdir < /dev/tty
+    read -rp "  commit author name (user.name): " user < /dev/tty
+    read -rp "  commit email (user.email): " email < /dev/tty
+    read -rp "  ssh private key path, e.g. ~/.ssh/git_$name (empty = default): " key < /dev/tty
     git config --file "$f" user.name  "$user"
     git config --file "$f" user.email "$email"
     [[ -n $key ]] && git config --file "$f" core.sshCommand "ssh -i $key -o IdentitiesOnly=yes"
-    git config --file "$d/profiles" "includeIf.gitdir/i:${gitdir%/}/.path" "$f"
+    if [[ -z $gitdir ]]; then
+      # default profile: replace any previous one and put it FIRST so specific profiles override it
+      git config --file "$d/profiles" --unset-all include.path 2>/dev/null || true
+      tmp=$(mktemp)
+      git config --file "$tmp" include.path "$f"
+      [[ -f $d/profiles ]] && cat "$d/profiles" >> "$tmp"
+      mv "$tmp" "$d/profiles"
+    else
+      git config --file "$d/profiles" "includeIf.gitdir/i:${gitdir%/}/.path" "$f"
+    fi
   done
 }
 

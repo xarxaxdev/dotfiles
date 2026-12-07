@@ -36,6 +36,7 @@ setup_git_profiles() {
   [[ -r /dev/tty ]] || return 0
   local d=$HOME/.config/git name gitdir user email key f tmp
   mkdir -p "$d"
+  echo "ONLY IMPORTANT IF USING MULTIPLE PROFILES UNDER GIT (work under a certain subfolder,etc)"
   echo "Git profiles: a profile sets name, email and ssh key for repos under a directory."
   echo "Leave the directory empty to make it the default for ALL repos (specific directories override it)."
   while read -rp "profile name, e.g. work, personal (empty to finish): " name < /dev/tty && [[ -n $name ]]; do

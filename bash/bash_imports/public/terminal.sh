@@ -4,6 +4,27 @@ if [[ $TERM == xterm-kitty ]] && command -v kitten >/dev/null; then
     alias mpv='mpv --vo=kitty --vo-kitty-use-shm=yes'
 fi
 
+
+gpg-unlock() {
+  [[ -n $ZSH_VERSION ]] && setopt local_options null_glob
+  local d=${GNUPGHOME:-$HOME/.gnupg} f pid force=0
+  [[ $1 == -k ]] && force=1
+  for f in "$d"/*.lock "$d"/public-keys.d/*.lock "$d"/'.#lk'* "$d"/public-keys.d/'.#lk'*; do
+    [[ -e $f ]] || continue
+    case $f in
+      *.lock) pid=$(head -n1 "$f" | tr -dc 0-9) ;;  # dotlock: line 1 = pid
+      *)      pid=${f##*.} ;;                       # .#lk0x….host.PID
+    esac
+    if [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
+      ps -o pid=,args= -p "$pid"
+      if (( force )); then kill "$pid"; sleep 0.5
+      else echo "live holder $pid -> rerun with -k"; continue; fi
+    fi
+    rm -fv -- "$f"
+  done
+  gpgconf --kill all
+}
+
 # lf: cd to the directory you quit in; flags like -version still print normally
 lf() {
   local dir

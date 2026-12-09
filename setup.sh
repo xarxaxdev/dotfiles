@@ -20,6 +20,14 @@ install_pkgs() {
   fi
 }
 
+install_tailscale() {
+  command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh
+  command -v systemctl >/dev/null \
+    && sudo systemctl enable --now tailscaled \
+    || echo "warning: could not enable tailscaled" >&2
+}
+  
+
 desktop_settings() {
   local dir=$1
   if command -v cinnamon-session >/dev/null 2>&1; then
@@ -68,6 +76,7 @@ main() {
   if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool
   else vim_pkg=gvim oath_pkg=oath-toolkit; fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync
+  install_tailscale
 
   [[ -d $dir/.git ]] || git clone "$repo" "$dir"
   cd "$dir"
@@ -84,3 +93,4 @@ main() {
   desktop_settings "$dir"
 }
 main "$@"
+

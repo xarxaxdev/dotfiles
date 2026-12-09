@@ -46,3 +46,8 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
+
+pass() { echo "you should use passage!"; }
+passmenu() { echo "you should use passage!"; }
+passmenu-otp() { echo "you should use passage!"; }
+update_pass() { echo "you should use passage!"; }

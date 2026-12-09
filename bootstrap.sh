@@ -4,7 +4,7 @@
 set -euo pipefail
 
 main() {
-  local u=xarxax grp
+  local u=xarxax grp ak key
 
   [[ $EUID -eq 0 ]] || { echo "run as root" >&2; return 1; }
 
@@ -30,13 +30,15 @@ APT::Periodic::Unattended-Upgrade "1";
 EOF
   fi
 
-  # give the new user the same ssh keys root logged in with
+  # authorize my own key (public, from dotfiles) plus whatever root logged in with
   install -d -m 700 -o "$u" -g "$u" /home/$u/.ssh
-  if [[ -f /root/.ssh/authorized_keys ]]; then
-    install -m 600 -o "$u" -g "$u" /root/.ssh/authorized_keys /home/$u/.ssh/authorized_keys
-  else
-    echo "warning: no /root/.ssh/authorized_keys, add a key for $u before logging out" >&2
-  fi
+  ak=/home/$u/.ssh/authorized_keys
+  [[ -f /root/.ssh/authorized_keys ]] && cat /root/.ssh/authorized_keys >> "$ak"
+  key=$(curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
+  [[ -n $key ]] && echo "$key" >> "$ak"
+  sort -u -o "$ak" "$ak"            # no duplicates on re-runs
+  chown "$u:$u" "$ak"; chmod 600 "$ak"
+  [[ -s $ak ]] || { echo "no ssh key for $u, aborting before root login is disabled" >&2; return 1; }
 
   # disable root login over ssh (drop-in, main sshd_config stays untouched)
   mkdir -p /etc/ssh/sshd_config.d
@@ -48,3 +50,7 @@ EOF
   echo "done: test 'ssh $u@host' and 'sudo -v' in a second session before closing this one"
 }
 main "$@"
+
+
+
+

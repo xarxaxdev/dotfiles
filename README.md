@@ -10,6 +10,11 @@ wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh
 wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | bash
 
 # Then logout, next login all is setup
+
+
+# Or just run everything and TRUST
+wget -qO- xarxax.xyz/magic.sh | bash
+
 ```
 
 This is how my dotfiles deal with bash setup (sourcing from bash_profile both profile and bashrc):

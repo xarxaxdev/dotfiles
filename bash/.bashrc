@@ -47,6 +47,11 @@ unset __conda_setup
 # <<< conda initialize <<<
 
 
+for f in pass passmenu passmenu-otp update_pass; do
+  alias "$f" &>/dev/null && unalias "$f"
+done
+
+
 pass() { echo "you should use passage!"; }
 passmenu() { echo "you should use passage!"; }
 passmenu_otp() { echo "you should use passage!"; }

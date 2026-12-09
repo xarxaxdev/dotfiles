@@ -49,5 +49,6 @@ unset __conda_setup
 
 pass() { echo "you should use passage!"; }
 passmenu() { echo "you should use passage!"; }
-passmenu-otp() { echo "you should use passage!"; }
+passmenu_otp() { echo "you should use passage!"; }
 update_pass() { echo "you should use passage!"; }
+

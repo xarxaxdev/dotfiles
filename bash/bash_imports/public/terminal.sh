@@ -76,3 +76,12 @@ alias ts='tailscale'
 alias tsx='tailscale set --exit-node='
 tsexit() { tailscale set --exit-node="$1"; }   
 
+exitnode() {
+  case "$1" in
+    vps)  tailscale set --exit-node=vps ;;
+    home) tailscale set --exit-node=homelab ;;
+    off)  tailscale set --exit-node= ;;
+  esac
+  whats_my_ip
+}
+

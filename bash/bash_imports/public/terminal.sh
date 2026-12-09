@@ -66,3 +66,13 @@ join_headscale() {
   [[ -n $key ]] || return 0
   sudo tailscale up --login-server https://headscale.xarxax.xyz --authkey "$key"
 }
+
+hs() { podman exec headscale headscale "$@"; }
+hsn() { hs nodes list; }
+hsu() { hs users list; }
+hskey() { hs preauthkeys create --user "$1" --expiration "${2:-1h}"; }
+
+alias ts='tailscale'
+alias tsx='tailscale set --exit-node='
+tsexit() { tailscale set --exit-node="$1"; }   
+

@@ -77,6 +77,8 @@ main() {
   else vim_pkg=gvim oath_pkg=oath-toolkit; fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync
   install_tailscale
+  sudo tailscale set --operator="$USER" \
+    || echo "warning: could not set tailscale operator (daemon not up yet?)" >&2
 
   [[ -d $dir/.git ]] || git clone "$repo" "$dir"
   cd "$dir"

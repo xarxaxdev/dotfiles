@@ -57,31 +57,3 @@ vroom() (
 
 )
 
-
-join_headscale() {
-  [[ -r /dev/tty ]] || return 0
-  tailscale status >/dev/null 2>&1 && return 0   # already joined
-  local key
-  read -rsp "headscale preauth key (empty to skip): " key < /dev/tty; echo
-  [[ -n $key ]] || return 0
-  sudo tailscale up --login-server https://headscale.xarxax.xyz --authkey "$key"
-}
-
-hs() { podman exec headscale headscale "$@"; }
-hsn() { hs nodes list; }
-hsu() { hs users list; }
-hskey() { hs preauthkeys create --user "$1" --expiration "${2:-1h}"; }
-
-alias ts='tailscale'
-alias tsx='tailscale set --exit-node='
-tsexit() { tailscale set --exit-node="$1"; }   
-
-exitnode() {
-  case "$1" in
-    vps)  tailscale set --exit-node=vps ;;
-    home) tailscale set --exit-node=homelab ;;
-    off)  tailscale set --exit-node= ;;
-  esac
-  whats_my_ip
-}
-

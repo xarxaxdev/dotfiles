@@ -49,7 +49,7 @@ EOF
     done < /root/.ssh/authorized_keys
   fi
 
-  key=$(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
+  key=$(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/id_ed25519.pub) || key=
   if [[ -n $key ]] && ! grep -qxF "$key" "$ak"; then echo "$key" >> "$ak"; fi
 
   chown "$u:$u" "$ak"; chmod 600 "$ak"

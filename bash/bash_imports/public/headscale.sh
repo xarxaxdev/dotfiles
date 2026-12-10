@@ -29,5 +29,5 @@ exitnode() {
 }
 
 # VPS only
-hs() { podman exec headscale headscale "$@"; }
+hs() { podman exec -it headscale headscale "$@"; }
 hskey() { hs preauthkeys create --user "$1" --expiration "${2:-1h}"; }

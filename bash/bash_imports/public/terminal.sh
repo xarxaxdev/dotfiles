@@ -4,6 +4,10 @@ if [[ $TERM == xterm-kitty ]] && command -v kitten >/dev/null; then
     alias mpv='mpv --vo=kitty --vo-kitty-use-shm=yes'
 fi
 
+sshscan() {
+  local net=${1:-$(ip -4 -o addr show scope global "$(ip route show default | awk '{print $5; exit}')" | awk '{print $4; exit}')}
+  nmap -p 22 --open -n "$net" --max-retries 2
+}
 
 gpg-unlock() {
   [[ -n $ZSH_VERSION ]] && setopt local_options null_glob

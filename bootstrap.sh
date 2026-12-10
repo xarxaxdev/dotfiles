@@ -40,12 +40,19 @@ EOF
   chown "$u:$u" "$ak"; chmod 600 "$ak"
   [[ -s $ak ]] || { echo "no ssh key for $u, aborting before root login is disabled" >&2; return 1; }
 
-  # disable root login over ssh (drop-in, main sshd_config stays untouched)
+  # ssh: installed, enabled, keys only, no root login
+  command -v sshd >/dev/null || apt-get install -y openssh-server 2>/dev/null || pacman -S --noconfirm openssh
+  systemctl enable --now ssh 2>/dev/null || systemctl enable --now sshd
   mkdir -p /etc/ssh/sshd_config.d
-  echo 'PermitRootLogin no' > /etc/ssh/sshd_config.d/10-no-root.conf
+  rm -f /etc/ssh/sshd_config.d/10-no-root.conf
+  cat > /etc/ssh/sshd_config.d/10-hardening.conf <<'EOF'
+PermitRootLogin no
+PasswordAuthentication no
+EOF
   sshd -t
   systemctl reload ssh 2>/dev/null || systemctl reload sshd
-  sshd -T | grep -i permitrootlogin    # must print "permitrootlogin no"
+  sshd -T | grep -iE 'permitrootlogin|passwordauthentication'   # both must say "no"
+
 
   echo "done: test 'ssh $u@host' and 'sudo -v' in a second session before closing this one"
 }

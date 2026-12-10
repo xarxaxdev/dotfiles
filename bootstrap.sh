@@ -5,7 +5,16 @@
 
 set -euo pipefail
 
+skip_boot_fsck() {
+  local f=/etc/default/grub
+  [[ -f $f ]] || { echo "no GRUB config, skipping"; return; }
+  grep -q 'fsck.mode=skip' "$f" && return
+  cp "$f" "$f.bak"
+  sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")(.*)"/\1\2 fsck.mode=skip"/' "$f"
+  command -v update-grub >/dev/null && update-grub
+}
 
+if ask_yn "skip filesystem checks at boot (homelab with big USB disks)?"; then skip_boot_fsck; fi
 
 main() {
   local u=xarxax grp ak key

@@ -45,6 +45,10 @@ ts_offer_exitnode() {
   printf 'net.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n' \
     | sudo tee /etc/sysctl.d/99-tailscale.conf >/dev/null
   sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+  # let ufw forward traffic coming in from the tailnet (only if ufw is active)
+  if command -v ufw >/dev/null && sudo ufw status | grep -q "Status: active"; then
+    sudo ufw route allow in on tailscale0
+  fi
   sudo tailscale set --advertise-exit-node
   echo "now approve on the VPS: hs nodes approve-routes --identifier <ID> --routes 0.0.0.0/0,::/0"
 }
@@ -53,6 +57,9 @@ ts_offer_exitnode() {
 ts_revoke_exitnode() {
   sudo tailscale set --advertise-exit-node=false
   sudo rm -f /etc/sysctl.d/99-tailscale.conf
+  if command -v ufw >/dev/null && sudo ufw status | grep -q "Status: active"; then
+    sudo ufw route delete allow in on tailscale0
+  fi
   echo "forwarding stays on until reboot (or: sudo sysctl -w net.ipv4.ip_forward=0 net.ipv6.conf.all.forwarding=0)"
 }
   

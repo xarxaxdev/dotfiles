@@ -82,6 +82,15 @@ hs() {
   [ -t 1 ] && t=-it
   podman exec $t headscale headscale "$@"
 }
+if declare -F hs >/dev/null; then
+  _hs_lazy() {
+    source <(hs completion bash 2>/dev/null)
+    complete -F __start_headscale hs
+    return 124
+  }
+  complete -F _hs_lazy hs
+fi
+
 hskey() { hs preauthkeys create --user "$1" --expiration "${2:-1h}"; }
 
 if podman container exists headscale 2>/dev/null; then

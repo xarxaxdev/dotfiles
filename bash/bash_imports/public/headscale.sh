@@ -18,16 +18,46 @@ headscale_join() {
     --authkey "$key" --hostname="$host" "${flags[@]}"
 }
 
+# Tailscale / headscale client helpers (source from your bash functions file)
 
-# laptop
-ts_exitnode() {
+# Which public IP am I on? Run it to check whether an exit node is active.
+ts_ip() {
+  echo "v4: $(wget -qO- -T 5 https://ifconfig.me 2>/dev/null || echo unreachable)"
+  echo "v6: $(wget -qO- -T 5 -6 https://ifconfig.me 2>/dev/null || echo unreachable)"
+}
+
+# Use a machine as my exit node: ts_choose_exitnode vps|home|off
+ts_choose_exitnode() {
   case "$1" in
     vps)  tailscale set --exit-node=vps ;;
-    home) tailscale set --exit-node=homelab ;;
+    home) tailscale set --exit-node=homelabpc ;;
     off)  tailscale set --exit-node= ;;
+    *)    echo "usage: ts_choose_exitnode vps|home|off" >&2; return 1 ;;
   esac
-  whats_my_ip
+  ts_ip
 }
+
+# Make THIS machine an exit node (enables IP forwarding, advertises it).
+# To make this effective remember that the headscale server must
+# hs nodes list  # find the exit node's ID
+# hs nodes approve-routes --identifier <ID> --routes 0.0.0.0/0,::/0
+ts_offer_exitnode() {
+  printf 'net.ipv4.ip_forward=1\nnet.ipv6.conf.all.forwarding=1\n' \
+    | sudo tee /etc/sysctl.d/99-tailscale.conf >/dev/null
+  sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+  sudo tailscale set --advertise-exit-node
+  echo "now approve on the VPS: hs nodes approve-routes --identifier <ID> --routes 0.0.0.0/0,::/0"
+}
+
+# Stop offering this machine as an exit node. Disables ip forwarding
+ts_revoke_exitnode() {
+  sudo tailscale set --advertise-exit-node=false
+  sudo rm -f /etc/sysctl.d/99-tailscale.conf
+  echo "forwarding stays on until reboot (or: sudo sysctl -w net.ipv4.ip_forward=0 net.ipv6.conf.all.forwarding=0)"
+}
+  
+
+
 
 # VPS only
 hs() {

@@ -4,6 +4,14 @@ if [[ $TERM == xterm-kitty ]] && command -v kitten >/dev/null; then
     alias mpv='mpv --vo=kitty --vo-kitty-use-shm=yes'
 fi
 
+pull_key() {
+  local url=https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/id_ed25519.pub k
+  k=$(wget -qO- "$url") || { echo "fetch failed" >&2; return 1; }
+  mkdir -p -m 700 ~/.ssh
+  touch ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+  grep -qxF "$k" ~/.ssh/authorized_keys || echo "$k" >> ~/.ssh/authorized_keys
+}
+
 sshscan() {
   local net=${1:-$(ip -4 -o addr show scope global "$(ip route show default | awk '{print $5; exit}')" | awk '{print $4; exit}')}
   nmap -p 22 --open -n "$net" --max-retries 2

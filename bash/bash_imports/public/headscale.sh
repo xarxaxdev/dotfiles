@@ -20,6 +20,15 @@ headscale_join() {
 
 # Tailscale / headscale client helpers (source from your bash functions file)
 
+# ts_join [hostname] [exit]  -> join headscale with a pre-auth key (from: hskey <ID> 30m on the VPS)
+ts_join() {
+  local host=${1:-$(hostname)} key
+  read -rsp "pre-auth key: " key; echo
+  sudo tailscale up --login-server https://headscale.xarxax.xyz \
+    --authkey "$key" --hostname="$host" || return 1
+  if [[ ${2:-} == exit ]]; then ts_offer_exitnode; fi
+}   
+
 # Which public IP am I on? Run it to check whether an exit node is active.
 ts_ip() {
   echo "v4: $(wget -qO- -T 5 https://ifconfig.me 2>/dev/null || echo unreachable)"

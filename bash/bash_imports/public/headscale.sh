@@ -20,7 +20,7 @@ headscale_join() {
 
 
 # laptop
-exitnode() {
+ts_exitnode() {
   case "$1" in
     vps)  tailscale set --exit-node=vps ;;
     home) tailscale set --exit-node=homelab ;;

@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # bootstrap.sh - run as root on a fresh machine, then log in as xarxax and run setup.sh
-# curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh | bash
+# wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh | bash
+
+
 set -euo pipefail
+
+
 
 main() {
   local u=xarxax grp ak key
 
   [[ $EUID -eq 0 ]] || { echo "run as root" >&2; return 1; }
+
+  # refresh package lists (apt only)
+  if command -v apt-get >/dev/null; then apt-get update -qq; fi
 
   # sudo first, so the sudo group exists (Debian: sudo, Arch: wheel)
   command -v sudo >/dev/null || { apt-get install -y sudo 2>/dev/null || pacman -S --noconfirm sudo; }
@@ -34,8 +41,9 @@ EOF
   install -d -m 700 -o "$u" -g "$u" /home/$u/.ssh
   ak=/home/$u/.ssh/authorized_keys
   [[ -f /root/.ssh/authorized_keys ]] && cat /root/.ssh/authorized_keys >> "$ak"
-  key=$(curl -fsSL https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
+  key=$(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
   [[ -n $key ]] && echo "$key" >> "$ak"
+  touch "$ak"
   sort -u -o "$ak" "$ak"            # no duplicates on re-runs
   chown "$u:$u" "$ak"; chmod 600 "$ak"
   [[ -s $ak ]] || { echo "no ssh key for $u, aborting before root login is disabled" >&2; return 1; }

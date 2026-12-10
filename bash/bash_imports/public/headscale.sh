@@ -18,6 +18,7 @@ headscale_join() {
     --authkey "$key" --hostname="$host" "${flags[@]}"
 }
 
+
 # laptop
 exitnode() {
   case "$1" in
@@ -31,3 +32,7 @@ exitnode() {
 # VPS only
 hs() { podman exec -it headscale headscale "$@"; }
 hskey() { hs preauthkeys create --user "$1" --expiration "${2:-1h}"; }
+if podman container exists headscale 2>/dev/null; then
+  source <(hs completion bash 2>/dev/null)
+  complete -F __start_headscale hs
+fi

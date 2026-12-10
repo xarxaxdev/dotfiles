@@ -37,14 +37,21 @@ APT::Periodic::Unattended-Upgrade "1";
 EOF
   fi
 
-  # authorize my own key (public, from dotfiles) plus whatever root logged in with
+
+    # authorize my own key (public, from dotfiles) plus whatever root logged in with
   install -d -m 700 -o "$u" -g "$u" /home/$u/.ssh
   ak=/home/$u/.ssh/authorized_keys
-  [[ -f /root/.ssh/authorized_keys ]] && cat /root/.ssh/authorized_keys >> "$ak"
-  key=$(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
-  [[ -n $key ]] && echo "$key" >> "$ak"
   touch "$ak"
-  sort -u -o "$ak" "$ak"            # no duplicates on re-runs
+
+  if [[ -f /root/.ssh/authorized_keys ]]; then
+    while IFS= read -r line; do
+      if [[ -n $line ]] && ! grep -qxF "$line" "$ak"; then echo "$line" >> "$ak"; fi
+    done < /root/.ssh/authorized_keys
+  fi
+
+  key=$(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/git_key.pub) || key=
+  if [[ -n $key ]] && ! grep -qxF "$key" "$ak"; then echo "$key" >> "$ak"; fi
+
   chown "$u:$u" "$ak"; chmod 600 "$ak"
   [[ -s $ak ]] || { echo "no ssh key for $u, aborting before root login is disabled" >&2; return 1; }
 

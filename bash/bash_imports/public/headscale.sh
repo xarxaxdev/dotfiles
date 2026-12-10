@@ -39,7 +39,7 @@ ts_ip() {
 ts_choose_exitnode() {
   case "$1" in
     vps)  tailscale set --exit-node=vps ;;
-    home) tailscale set --exit-node=homelabpc ;;
+    home) tailscale set --exit-node=homelab;;
     off)  tailscale set --exit-node= ;;
     *)    echo "usage: ts_choose_exitnode vps|home|off" >&2; return 1 ;;
   esac

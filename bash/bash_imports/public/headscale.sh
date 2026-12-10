@@ -24,10 +24,11 @@ headscale_join() {
 ts_join() {
   local host=${1:-$(hostname)} key
   read -rsp "pre-auth key: " key; echo
-  sudo tailscale up --login-server https://headscale.xarxax.xyz \
+  sudo tailscale up --reset --login-server https://headscale.xarxax.xyz \
     --authkey "$key" --hostname="$host" || return 1
+  sudo tailscale set --operator="$USER"
   if [[ ${2:-} == exit ]]; then ts_offer_exitnode; fi
-}   
+}
 
 # Which public IP am I on? Run it to check whether an exit node is active.
 ts_ip() {

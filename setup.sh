@@ -71,6 +71,15 @@ setup_git_profiles() {
   done
 }
 
+build_coc() {
+  local src=$1/vim/.config/vim/pack/plugins/start/coc.nvim
+  local dst=$HOME/.config/vim/pack/plugins/start/coc.nvim
+  [[ -d $src && ! -f $dst/build/index.js ]] || return 0
+  (cd "$src" && npm ci) && [[ -f $src/build/index.js ]] \
+    && ln -sfn "$src/build" "$dst/build" \
+    || echo "warning: coc.nvim build failed" >&2
+}
+
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
   if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool
@@ -93,15 +102,9 @@ main() {
   setup_git_profiles
 
   desktop_settings "$dir"
+
+  build_coc "$dir"
+
 }
 main "$@"
 
-build_coc() {
-  local src=$1/vim/.config/vim/pack/plugins/start/coc.nvim
-  local dst=$HOME/.config/vim/pack/plugins/start/coc.nvim
-  [[ -d $src && ! -f $dst/build/index.js ]] || return 0
-  (cd "$src" && npm ci) && [[ -f $src/build/index.js ]] \
-    && ln -sfn "$src/build" "$dst/build" \
-    || echo "warning: coc.nvim build failed" >&2
-}
-build_coc

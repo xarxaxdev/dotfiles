@@ -1,0 +1,6 @@
+#!/bin/sh
+# toggle a warm tint via picom shader (for panels without gamma support)
+f=/tmp/nightlight-$USER
+pkill -x picom; while pgrep -x picom >/dev/null; do sleep 0.1; done
+if [ -e "$f" ]; then rm "$f"; picom -b
+else touch "$f"; picom -b --backend glx --window-shader-fg "${XDG_CONFIG_HOME:-$HOME/.config}/picom/night.glsl"; fi

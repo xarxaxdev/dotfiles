@@ -19,14 +19,21 @@ local snap_edge = require("snap_edge")
 local naughty = require("naughty")
 
 
-
+-- PineTab2: no gamma support on the panel → backlight + picom shader instead of redshift
+local function on_pinetab(yes, no)
+    awful.spawn.easy_async_with_shell("xrandr | grep -q '^DSI-1 connected'",
+        function(_, _, _, code) if code == 0 then yes() else no() end end)
+end
 
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
     -- Brightness control
-    awful.key({"Control","Mod1"}, "l", function() redshift.toggle() end),
-    awful.key({}, "XF86MonBrightnessUp", function() redshift.brighten() end),
-    awful.key({}, "XF86MonBrightnessDown", function() redshift.darken()  end),
+    awful.key({"Control","Mod1"}, "l", function()
+        on_pinetab(function() awful.spawn("nightlight") end, redshift.toggle) end),
+    awful.key({}, "XF86MonBrightnessUp", function()
+        on_pinetab(function() awful.spawn("brightnessctl set +10%") end, redshift.brighten) end),
+    awful.key({}, "XF86MonBrightnessDown", function()
+        on_pinetab(function() awful.spawn("brightnessctl set 10%-") end, redshift.darken) end),
     -- Volume down
     awful.key({}, "XF86AudioLowerVolume",
         function()

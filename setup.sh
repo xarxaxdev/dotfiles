@@ -93,9 +93,9 @@ build_coc() {
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
-  if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool
-  else vim_pkg=gvim oath_pkg=oath-toolkit; fi
-  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync nmap file
+  if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools
+  else vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu; fi
+  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync nmap file "$dmenu_pkg"
   install_yay
   install_tailscale
   sudo tailscale set --operator="$USER" \

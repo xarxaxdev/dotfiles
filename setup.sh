@@ -93,9 +93,9 @@ build_coc() {
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
-  if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools
-  else vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu; fi
-  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync nmap file "$dmenu_pkg"
+  if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput
+  else vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput; fi
+  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" autorandr
   install_yay
   install_tailscale
   sudo tailscale set --operator="$USER" \

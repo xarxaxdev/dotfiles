@@ -34,25 +34,19 @@ let g:keyboard_layout = '!!'
 
 
 
-
 function! GetKeyboardLayoutFromFile()
   let path = expand('~/.config/vim/keyboard_layout')
-  let max_attempts = 5
-  let delay = 50  " milliseconds
-  let attempt = 0
-
-  while attempt < max_attempts
-    if filereadable(path)
-      let lines = readfile(path)
-      if len(lines) > 0
-        let line = trim(lines[0])
-        return line !=# '' ? toupper(strpart(line, 0, 2)) : '??'
-      endif
+  if !filereadable(path)
+    return '??'
+  endif
+  for attempt in range(5)
+    let lines = readfile(path)
+    if len(lines) > 0
+      let line = trim(lines[0])
+      return line !=# '' ? toupper(strpart(line, 0, 2)) : '??'
     endif
-    let attempt += 1
-    execute 'sleep ' . delay . 'm'
-  endwhile
-
+    execute 'sleep 50m'
+  endfor
   return '??'
 endfunction
 

@@ -12,7 +12,7 @@ W.temps = pad(awful.widget.watch(
     [[bash -c "sensors | grep temp1 | awk '{gsub(/\+/, \"\", $2); printf \"%d°C \", $2} END {print \"\"}'"]], 5))
 
 W.battery = pad(awful.widget.watch(
-    [[bash -c "echo 🔋$(cat /sys/class/power_supply/BAT1/capacity)%"]], 30))
+    [[bash -c 'b=$(grep -lx Battery /sys/class/power_supply/*/type | head -1); echo "🔋$(cat ${b%/type}/capacity)%"']], 30))
 
 W.cpu = pad(awful.widget.watch(
     [[bash -c "vmstat 1 2 | awk 'END {printf \"💻%d%%\", 100-$15}'"]], 2))

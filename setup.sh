@@ -20,6 +20,17 @@ install_pkgs() {
   fi
 }
 
+install_yay() {
+  command -v pacman >/dev/null || return 0   # Arch only
+  command -v yay >/dev/null && return 0
+  local tmp; tmp=$(mktemp -d)
+  sudo pacman -S --needed --noconfirm base-devel git \
+    && git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin" \
+    && (cd "$tmp/yay-bin" && makepkg -si --noconfirm) \
+    || echo "warning: could not install yay" >&2
+  rm -rf "$tmp"
+}
+
 install_tailscale() {
   command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh
   command -v systemctl >/dev/null \
@@ -85,6 +96,7 @@ main() {
   if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool
   else vim_pkg=gvim oath_pkg=oath-toolkit; fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs  npm kitty rsync nmap file
+  install_yay
   install_tailscale
   sudo tailscale set --operator="$USER" \
     || echo "warning: could not set tailscale operator (daemon not up yet?)" >&2

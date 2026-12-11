@@ -93,10 +93,19 @@ build_coc() {
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
-  if command -v apt-get >/dev/null; then vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput
-  else vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput; fi
-  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" autorandr xbindkeys
+  if command -v apt-get >/dev/null; then
+    vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput xkb_pkg=xkb-switch
+  else
+    vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput xkb_pkg=
+  fi
+  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
+    "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" autorandr xbindkeys age xdotool xclip ${xkb_pkg:+"$xkb_pkg"}
+
   install_yay
+  if command -v yay >/dev/null; then
+    yay -S --needed --noconfirm xkb-switch networkmanager-dmenu-git warpd \
+      || echo "warning: some AUR packages failed" >&2
+  fi
   install_tailscale
   sudo tailscale set --operator="$USER" \
     || echo "warning: could not set tailscale operator (daemon not up yet?)" >&2

@@ -96,3 +96,9 @@ main() {
 }
 main "$@"
 
+build_coc() {
+  local coc=$HOME/.config/vim/pack/plugins/start/coc.nvim
+  [[ -d $coc && ! -f $coc/build/index.js ]] || return 0
+  (cd "$coc" && npm ci) || echo "warning: coc.nvim build failed" >&2
+}
+build_coc

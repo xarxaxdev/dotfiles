@@ -56,16 +56,21 @@ function! GetKeyboardLayoutFromFile()
   return '??'
 endfunction
 
-
 function! UpdateKeyboardLayout(timer)
-  let g:keyboard_layout = GetKeyboardLayoutFromFile()
-  redrawstatus
+  let l:new = GetKeyboardLayoutFromFile()
+  if l:new !=# get(g:, 'keyboard_layout', '')
+    let g:keyboard_layout = l:new
+    redrawstatus
+  endif
 endfunction
 
-" Start a repeating timer that calls UpdateKeyboardLayout every 500 ms
-if exists('*timer_start')
+" Start a repeating timer that calls UpdateKeyboardLayout every 100 ms
+" only on non-ssh sesssions
+if empty($SSH_TTY)
   let g:kblayout_timer = timer_start(100, 'UpdateKeyboardLayout', {'repeat': -1})
-endif 
+endif
+
+
 
 set cmdheight=3
 set laststatus=2

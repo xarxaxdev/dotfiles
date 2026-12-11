@@ -13,8 +13,24 @@ run("setxkbmap -layout us,de,es -variant ,,cat -option '' -option caps:escape") 
 -- Disable screensaver and DPMS
 run("xset s off -dpms s noblank")
 -- Set up dual screens
-run("autorandr -l mirrored")
--- run("autorandr -l mirrored_bkp")
+--
+-- Pick the autorandr profile matching the connected screens (falls back to mirrored)
+run("autorandr --change --default mirrored")
+-- Screens: PineTab2 panel is natively portrait; elsewhere use the mirrored profile
+run([[
+  if xrandr | grep -q '^DSI-1 connected'; then
+    xrandr --output DSI-1 --rotate right
+    for id in $(xinput list --id-only); do
+      case $(xinput list --name-only "$id") in
+        *[Pp]ad*) ;;
+        *[Tt]ouch*) xinput map-to-output "$id" DSI-1 ;;
+      esac
+    done
+  else
+    autorandr -l mirrored
+  fi
+]])
+
 
 
 -- daemons: only start if not already running
@@ -25,14 +41,4 @@ run("pgrep -x picom   || picom -b")
 run("pgrep -x xcape   || xcape -e 'Super_L=Control_L|Escape'")
 
 run('pgrep -x xbindkeys || PASSWORD_STORE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pass" xbindkeys -f "${XDG_CONFIG_HOME:-$HOME/.config}/xbindkeys/config"')
-
-run([[
-  xrandr | grep -q '^DSI-1 connected' || exit 0
-  xrandr --output DSI-1 --rotate right
-  for id in $(xinput list --id-only); do
-    xinput list --name-only "$id" | grep -qi touch && xinput map-to-output "$id" DSI-1
-  done
-]])
-
-
 

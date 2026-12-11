@@ -99,7 +99,8 @@ main() {
     vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput xkb_pkg=
   fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
-    "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" autorandr xbindkeys age xdotool xclip ${xkb_pkg:+"$xkb_pkg"} j4-dmenu-desktop
+    "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" autorandr xbindkeys age xdotool xclip ${xkb_pkg:+"$xkb_pkg"} \
+    j4-dmenu-desktop maim redshift
 
   install_yay
   if command -v yay >/dev/null; then

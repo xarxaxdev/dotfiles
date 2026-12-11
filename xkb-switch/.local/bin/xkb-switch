@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# xkb-switch stand-in: print current layout; -n rotates to the next loaded one
+q=$(setxkbmap -query)
+get() { awk -v k="$1:" '$1==k{print $2}' <<<"$q" | tr , '\n'; }
+mapfile -t L < <(get layout); mapfile -t V < <(get variant); o=$(get options | paste -sd,)
+[[ $1 == -n ]] || { echo "${L[0]}${V[0]:+(${V[0]})}"; exit; }
+n=${#L[@]}
+for ((i = 1; i <= n; i++)); do l+=,${L[i % n]} v+=,${V[i % n]}; done
+setxkbmap -layout "${l#,}" -variant "${v#,}" -option '' -option "$o"

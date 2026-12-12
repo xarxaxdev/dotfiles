@@ -145,6 +145,14 @@ nmdmenu|Ctrl+Alt+N|networkmanager_dmenu -i
 emoji|Ctrl+Alt+J|dmenu-emoji
 omnifind|Ctrl+Alt+F|omnifind
 EOF
+
+  # KWin actions: same desktop navigation as awesome
+  local kw=(--file kglobalshortcutsrc --group kwin)
+  kwriteconfig6 "${kw[@]}" --key "Switch One Desktop to the Left"  "Ctrl+Alt+Left,Meta+Ctrl+Left,Switch One Desktop to the Left"
+  kwriteconfig6 "${kw[@]}" --key "Switch One Desktop to the Right" "Ctrl+Alt+Right,Meta+Ctrl+Right,Switch One Desktop to the Right"
+  kwriteconfig6 "${kw[@]}" --key "Window One Desktop to the Left"  "Ctrl+Shift+Alt+Left,Meta+Ctrl+Shift+Left,Window One Desktop to the Left"
+  kwriteconfig6 "${kw[@]}" --key "Window One Desktop to the Right" "Ctrl+Shift+Alt+Right,Meta+Ctrl+Shift+Right,Window One Desktop to the Right"
+
 }
 
 

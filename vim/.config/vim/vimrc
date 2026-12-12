@@ -26,9 +26,6 @@ autocmd BufRead,BufNewFile *.csv,*.tsv setlocal filetype=text syntax=OFF
 " Mojo files are python files
 au BufRead,BufNewFile *.mojo set filetype=python
 
-" Tried doing this internally, but at the end I made the same shortcut for 
-" switching my keyboard globally also write the current keyboard layout here
-" after successfully changing it (in .xbindkeys)
 let g:keyboard_layout = '!!'
 
 

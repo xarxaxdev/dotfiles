@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# passagemenu-otp: dmenu frontend for passage.
+# passagemenu-otp: bemenu frontend for passage (X11 + Wayland).
 # Lists all entries. Entries with an otpauth://totp/ line yield a TOTP code,
 # all others yield their first line (the password).
 shopt -s nullglob globstar
@@ -12,11 +12,12 @@ export PATH="$HOME/.local/bin:$PATH"
 typeit=0
 if [[ ${1:-} == "--type" ]]; then typeit=1; shift; fi
 
+menu=${PASSAGEMENU_MENU:-bemenu}
 if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
-  menu=${PASSAGEMENU_MENU:-dmenu-wl}; typer="ydotool type --file -"
+  typer="ydotool type --file -"
   clip_set() { wl-copy; }; clip_get() { wl-paste -n; }; clip_clear() { wl-copy --clear; }
 elif [[ -n ${DISPLAY:-} ]]; then
-  menu=${PASSAGEMENU_MENU:-dmenu};    typer="xdotool type --clearmodifiers --file -"
+  typer="xdotool type --clearmodifiers --file -"
   clip_set() { xclip -selection clipboard; }
   clip_get() { xclip -o -selection clipboard; }
   clip_clear() { printf '' | xclip -selection clipboard; }

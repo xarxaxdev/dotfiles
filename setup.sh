@@ -132,15 +132,17 @@ main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
   if command -v apt-get >/dev/null; then
     vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput 
-    xkb_pkg=x11-xkb-utils fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg= notify_pkg=libnotify-bin
+    xkb_pkg=x11-xkb-utils fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg= notify_pkg=libnotify-bin 
+    bemenu_pkgs=bemenu 
   else
     vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput
     xkb_pkg=xorg-setxkbmap fd_pkg=fd pactl_pkg=libpulse bt_pkg=bluetui notify_pkg=libnotify
+    bemenu_pkgs="bemenu bemenu-x11 bemenu-wayland"
   fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" "$xkb_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
     awesome picom xcape xbindkeys autorandr j4-dmenu-desktop maim redshift age xdotool xclip brightnessctl ddcutil \
-    $notify_pkg gammastep
+    $notify_pkg gammastep $bemenu_pkgs
 
   # ddcutil setup
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null

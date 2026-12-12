@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# passagemenu: dmenu frontend for passage
+# passagemenu: bemenu frontend for passage (X11 + Wayland)
 shopt -s nullglob globstar
 
 typeit=0
 if [[ ${1:-} == "--type" ]]; then typeit=1; shift; fi
 
+menu=${PASSAGEMENU_MENU:-bemenu}
 if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
-  menu=${PASSAGEMENU_MENU:-dmenu-wl}; typer="ydotool type --file -"
+  typer="ydotool type --file -"
 elif [[ -n ${DISPLAY:-} ]]; then
-  menu=${PASSAGEMENU_MENU:-dmenu};    typer="xdotool type --clearmodifiers --file -"
+  typer="xdotool type --clearmodifiers --file -"
 else
   echo "passagemenu: no Wayland or X11 display" >&2; exit 1
 fi

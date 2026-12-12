@@ -57,7 +57,9 @@ local globalkeys = gears.table.join(
               {description = "emoji picker", group = "launcher"}),
     awful.key({ "Control", "Mod1" }, "f",      function() awful.spawn("omnifind") end,
               {description = "open any file", group = "launcher"}),
-
+    -- Page_Up/Page_Down
+    awful.key({ "Control" }, "Down", function() awful.spawn("xdotool key --clearmodifiers Page_Down") end),
+    awful.key({ "Control" }, "Up",   function() awful.spawn("xdotool key --clearmodifiers Page_Up") end),
     -- Brightness control
     awful.key({"Control","Mod1"}, "l", function() gammastep.toggle() end),
     awful.key({}, "XF86MonBrightnessUp",   function() backlight("+10%") end),

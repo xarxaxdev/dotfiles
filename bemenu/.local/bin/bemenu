@@ -1,6 +1,7 @@
 #!/bin/sh
-# dmenu-compatible wrapper around bemenu (X11 + Wayland); accepts dmenu flags like -i -l -p
-c='#8134DF'
-exec bemenu --fn 'Droid Sans Mono 24' -l 7 \
-  --nb "$c" --nf '#000000' --tb "$c" --tf '#000000' --fb "$c" --ff '#000000' \
-  --ab "$c" --af '#000000' --hb '#000000' --hf "$c" "$@"
+# bemenu styled like the old dmenu (dmenu defaults: sel #005577/#eeeeee)
+n='#8134DF' nf='#000000'     # normal (your -nb/-nf)
+s='#005577' sf='#eeeeee'     # selected + prompt (dmenu defaults)
+exec /usr/bin/bemenu --fn 'Droid Sans Mono 24' -l 7 \
+  --nb "$n" --nf "$nf" --ab "$n" --af "$nf" --fb "$n" --ff "$nf" \
+  --tb "$s" --tf "$sf" --hb "$s" --hf "$sf" "$@"

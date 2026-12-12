@@ -91,9 +91,9 @@ local globalkeys = gears.table.join(
     awful.key({}, "Print", function() awful.spawn.with_shell("maim -s | xclip -selection clipboard -t image/png") end),
     -- Launcher on Super alone (look at autostart/xcape to see why this key combo)
     awful.key({ "Control" }, "Escape", function()
-    awful.spawn.with_shell(
-        "j4-dmenu-desktop --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
-end),
+        awful.spawn.with_shell(
+            "j4-dmenu-desktop --dmenu=bemenu --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
+    end),
     -- Changing workspace (tag in  awesomewm)
     awful.key({ "Control","Mod1" }, "Left",  function()
         local t = awful.screen.focused().selected_tag

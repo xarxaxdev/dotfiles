@@ -84,7 +84,7 @@
 "warpd --hint2 --click 1"
 	control+alt + Return
 
-"dmenu-emoji | dmenu -i -l 10 | awk '{print $1}' | tr -d '\n' | xclip -selection clipboard"
+"dmenu-emoji | bemenu -i -l 10 | awk '{print $1}' | tr -d '\n' | xclip -selection clipboard"
 	control+alt + j
 
 "f=$(command -v fd || command -v fdfind); \"$f\" . \"$HOME\" -t f | bemenu -i -p 'Open:' | xargs -r -d '\n' xdg-open"

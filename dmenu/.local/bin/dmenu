@@ -1,3 +1,0 @@
-#!/bin/sh
-#exec /usr/bin/dmenu -fn 'Droid Sans Mono-24' -l 7 -nb '#59e1e3' -nf '#000000' "$@"
-exec /usr/bin/dmenu -fn 'Droid Sans Mono-24' -l 7 -nb '#8134DF' -nf '#000000' "$@"

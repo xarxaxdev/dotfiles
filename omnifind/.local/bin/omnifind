@@ -1,0 +1,4 @@
+#!/bin/sh
+# omnifind: pick any file under $HOME with bemenu and open it
+f=$(command -v fd || command -v fdfind) || exit 1
+"$f" . "$HOME" -t f | bemenu -i -p 'Open:' | xargs -r -d '\n' xdg-open

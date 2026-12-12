@@ -42,6 +42,19 @@ local function backlight(arg)
 end
 
 
+-- Ctrl+Up/Down -> PageUp/PageDown, without xdotool (awesome's own fake_input)
+local function remap(key)
+    return function()
+        root.fake_input("key_release", "Control_L")   -- let go of Ctrl so the app sees a plain PageUp/Down
+        root.fake_input("key_press", key)
+        root.fake_input("key_release", key)
+        root.fake_input("key_press", "Control_L")     -- Ctrl is still physically held
+    end
+end
+
+
+
+
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
     -- Cross-desktop launchers (mirrored in xbindkeys for other X11 desktops, and in KDE via setup.sh: setup_kde_shortcuts)
@@ -58,8 +71,8 @@ local globalkeys = gears.table.join(
     awful.key({ "Control", "Mod1" }, "f",      function() awful.spawn("omnifind") end,
               {description = "open any file", group = "launcher"}),
     -- Page_Up/Page_Down
-    awful.key({ "Control" }, "Down", function() awful.spawn("xdotool key --clearmodifiers Page_Down") end),
-    awful.key({ "Control" }, "Up",   function() awful.spawn("xdotool key --clearmodifiers Page_Up") end),
+    awful.key({ "Control" }, "Down", remap("Next")),    -- Next  = Page_Down
+    awful.key({ "Control" }, "Up",   remap("Prior")),   -- Prior = Page_Up
     -- Brightness control
     awful.key({"Control","Mod1"}, "l", function() gammastep.toggle() end),
     awful.key({}, "XF86MonBrightnessUp",   function() backlight("+10%") end),

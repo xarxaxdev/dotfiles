@@ -11,8 +11,8 @@ local modkey = vars.modkey
 local numpad_map = { 87, 88, 89, 83, 84, 85, 79, 80, 81 } 
 
 -- Custom logics
--- redshift lib for dimming/undimming
-local redshift = require("redshift")
+-- redshift replacement; working for x11 AND wayland
+local gammastep = require("gammastep")
 -- logic for moving around focused window
 local snap_edge = require("snap_edge")
 
@@ -45,7 +45,7 @@ end
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
     -- Brightness control
-    awful.key({"Control","Mod1"}, "l", function() redshift.toggle() end),
+    awful.key({"Control","Mod1"}, "l", function() gammastep.toggle() end),
     awful.key({}, "XF86MonBrightnessUp",   function() backlight("+10%") end),
     awful.key({}, "XF86MonBrightnessDown", function() backlight("10%-") end),
     -- Volume down

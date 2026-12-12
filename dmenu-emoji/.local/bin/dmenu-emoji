@@ -1,0 +1,7 @@
+#!/bin/sh
+# dmenu-emoji (wrapper): pick an emoji with bemenu, copy it to the clipboard (X11 or Wayland).
+# Uses the packaged /usr/bin/dmenu-emoji (AUR) for the emoji list.
+e=$(/usr/bin/dmenu-emoji | bemenu -i -l 10 | awk '{print $1}')
+[ -n "$e" ] || exit 0
+if [ -n "$WAYLAND_DISPLAY" ]; then printf %s "$e" | wl-copy
+else printf %s "$e" | xclip -selection clipboard; fi

@@ -127,6 +127,26 @@ setup_nitro() {
   sudo grub-mkconfig -o /boot/grub/grub.cfg
 }
 
+# KDE Plasma: same cross-desktop shortcuts as awesome (custom command shortcuts)
+setup_kde_shortcuts() {
+  command -v kwriteconfig6 >/dev/null || return 0
+  local apps=$HOME/.local/share/applications name key cmd
+  mkdir -p "$apps"
+  # free Ctrl+Alt+T from Konsole
+  kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.konsole.desktop --key _launch none
+  while IFS='|' read -r name key cmd; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nNoDisplay=true\nX-KDE-GlobalAccel-CommandShortcut=true\n' \
+      "$name" "$cmd" > "$apps/net.local.$name.desktop"
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group "net.local.$name.desktop" --key _launch "$key"
+  done <<'EOF'
+kitty|Ctrl+Alt+T|kitty --start-as=maximized
+passagemenu|Ctrl+Alt+P|passagemenu-otp -i
+nmdmenu|Ctrl+Alt+N|networkmanager_dmenu -i
+emojipick|Ctrl+Alt+J|emojipick
+omnifind|Ctrl+Alt+F|omnifind
+EOF
+}
+
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
@@ -142,7 +162,7 @@ main() {
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
     awesome picom xcape xbindkeys autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
-    $notify_pkg gammastep $bemenu_pkgs
+    $notify_pkg gammastep $bemenu_pkgs wl-clipboard
 
   # ddcutil setup
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
@@ -176,6 +196,8 @@ main() {
   setup_pinetab2
 
   setup_nitro
+
+  setup_kde_shortcuts
 
   build_coc "$dir"
 

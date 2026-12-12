@@ -44,6 +44,20 @@ end
 
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
+    -- Cross-desktop launchers (mirrored in KDE via setup.sh: setup_kde_shortcuts)
+    awful.key({ "Control", "Mod1" }, "t",      function() awful.spawn("kitty --start-as=maximized") end,
+              {description = "terminal", group = "launcher"}),
+    awful.key({ "Control", "Mod1" }, "p",      function() awful.spawn("passagemenu-otp -i") end,
+              {description = "passwords / OTP", group = "launcher"}),
+    awful.key({ "Control", "Mod1" }, "n",      function() awful.spawn("networkmanager_dmenu -i") end,
+              {description = "network menu", group = "launcher"}),
+    awful.key({ "Control", "Mod1" }, "Return", function() awful.spawn("warpd --hint2 --click 1") end,
+              {description = "keyboard mouse (warpd)", group = "launcher"}),
+    awful.key({ "Control", "Mod1" }, "j",      function() awful.spawn("dmenu-emoji") end,
+              {description = "emoji picker", group = "launcher"}),
+    awful.key({ "Control", "Mod1" }, "f",      function() awful.spawn("omnifind") end,
+              {description = "open any file", group = "launcher"}),
+
     -- Brightness control
     awful.key({"Control","Mod1"}, "l", function() gammastep.toggle() end),
     awful.key({}, "XF86MonBrightnessUp",   function() backlight("+10%") end),
@@ -82,7 +96,6 @@ local globalkeys = gears.table.join(
     -- Show shortcuts
     awful.key({ "Mod4",}, "h",hotkeys_popup.show_help),
     -- Standard program
-    awful.key({ "Control", "Mod1"}, "t", function () awful.spawn(vars.terminal) end),
     awful.key({ "Mod4", }, "r", awesome.restart), -- yeload config
     awful.key({"Control","Mod1"}, "r", awesome.restart),
     -- QUIT (default config is Modkey + Shift + q)

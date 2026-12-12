@@ -91,6 +91,29 @@ build_coc() {
     || echo "warning: coc.nvim build failed" >&2
 }
 
+# PineTab2 only: landscape panel, no suspend on keyboard fold, saner wifi
+setup_pinetab2() {
+  tr -d '\0' < /proc/device-tree/model 2>/dev/null | grep -q PineTab2 || return 0
+  local arg='video=DSI-1:panel_orientation=right_side_up' bt=/boot/boot.txt
+
+  # 1. panel orientation on the kernel cmdline (boot.txt is a pacman backup file, survives updates)
+  if [[ -f $bt ]] && ! grep -q "$arg" "$bt"; then
+    sudo cp "$bt" "$bt.bak"
+    sudo sed -E -i "0,/^setenv bootargs/ s/^(setenv bootargs.*[^\"])(\"?)\$/\1 $arg\2/" "$bt"
+    (cd /boot && sudo ./mkscr) || echo "warning: mkscr failed, boot.scr not rebuilt" >&2
+  fi
+
+  # 2. folding the keyboard back trips the lid sensor: don't suspend
+  sudo mkdir -p /etc/systemd/logind.conf.d
+  printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\n' \
+    | sudo tee /etc/systemd/logind.conf.d/lid.conf >/dev/null
+
+  # 3. bes2600 wifi behaves better without power saving
+  sudo mkdir -p /etc/NetworkManager/conf.d
+  printf '[connection]\nwifi.powersave = 2\n' \
+    | sudo tee /etc/NetworkManager/conf.d/wifi-powersave.conf >/dev/null
+}
+
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
   if command -v apt-get >/dev/null; then
@@ -127,6 +150,8 @@ main() {
   setup_git_profiles
 
   desktop_settings "$dir"
+
+  setup_pinetab2
 
   build_coc "$dir"
 

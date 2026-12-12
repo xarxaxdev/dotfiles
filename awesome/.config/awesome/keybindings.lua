@@ -44,7 +44,7 @@ end
 
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
-    -- Cross-desktop launchers (mirrored in KDE via setup.sh: setup_kde_shortcuts)
+    -- Cross-desktop launchers (mirrored in xbindkeys for other X11 desktops, and in KDE via setup.sh: setup_kde_shortcuts)
     awful.key({ "Control", "Mod1" }, "t",      function() awful.spawn("kitty --start-as=maximized") end,
               {description = "terminal", group = "launcher"}),
     awful.key({ "Control", "Mod1" }, "p",      function() awful.spawn("passagemenu-otp -i") end,

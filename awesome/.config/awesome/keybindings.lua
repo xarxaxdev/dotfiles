@@ -18,22 +18,36 @@ local snap_edge = require("snap_edge")
 
 local naughty = require("naughty")
 
-
--- PineTab2: no gamma support on the panel → backlight + picom shader instead of redshift
-local function on_pinetab(yes, no)
-    awful.spawn.easy_async_with_shell("xrandr | grep -q '^DSI-1 connected'",
-        function(_, _, _, code) if code == 0 then yes() else no() end end)
+-- Backlight via brightnessctl (sysfs) + external monitors via ddcutil (DDC/CI)
+-- Both work the same on X11/Wayland
+local bl_notif
+local function backlight(arg)
+    awful.spawn.easy_async("brightnessctl -m set " .. arg, function(out)
+        local pct = out:match("(%d+)%%")
+        if not pct then return end   -- no backlight on this machine
+        -- mirror onto external monitors; slow, so fire and forget
+        awful.spawn.with_shell("command -v ddcutil >/dev/null && ddcutil --noverify setvcp 10 " .. pct .. " >/dev/null 2>&1")
+        bl_notif = naughty.notify {
+            title       = "Backlight",
+            text        = "Brightness: " .. pct .. "%",
+            timeout     = 5,
+            position    = "top_right",
+            margin      = 1,
+            height      = 50,
+            fg          = "#ffffff",
+            bg          = "#333333",
+            replaces_id = bl_notif and bl_notif.id or nil,
+        }
+    end)
 end
+
 
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
     -- Brightness control
-    awful.key({"Control","Mod1"}, "l", function()
-        on_pinetab(function() awful.spawn("nightlight") end, redshift.toggle) end),
-    awful.key({}, "XF86MonBrightnessUp", function()
-        on_pinetab(function() awful.spawn("brightnessctl set +10%") end, redshift.brighten) end),
-    awful.key({}, "XF86MonBrightnessDown", function()
-        on_pinetab(function() awful.spawn("brightnessctl set 10%-") end, redshift.darken) end),
+    awful.key({"Control","Mod1"}, "l", function() redshift.toggle() end),
+    awful.key({}, "XF86MonBrightnessUp",   function() backlight("+10%") end),
+    awful.key({}, "XF86MonBrightnessDown", function() backlight("10%-") end),
     -- Volume down
     awful.key({}, "XF86AudioLowerVolume",
         function()
@@ -83,7 +97,8 @@ end),
     -- Omni finder
     awful.key({ "Control", "Mod1" }, "f", function()
         awful.spawn.with_shell(
-        "fd . $HOME -t f | dmenu -i -p 'Open:' | xargs -r -d '\\n' xdg-open")
+        "f=$(command -v fd || command -v fdfind); \"$f\" . \"$HOME\" -t f | dmenu -i -p 'Open:' | xargs -r -d '\\n' xdg-open")
+
 end),
     -- Changing workspace (tag in  awesomewm)
     awful.key({ "Control","Mod1" }, "Left",  function()

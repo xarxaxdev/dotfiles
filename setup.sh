@@ -117,23 +117,40 @@ setup_pinetab2() {
     | sudo tee /etc/NetworkManager/conf.d/wifi-powersave.conf >/dev/null
 }
 
+# Acer Nitro ANV16-41 only: amdgpu sometimes picks AUX backlight, which the panel ignores; force PWM
+setup_nitro() {
+  grep -qx 'Nitro ANV16-41' /sys/class/dmi/id/product_name 2>/dev/null || return 0
+  local f=/etc/default/grub arg='amdgpu.backlight=0'
+  [[ -f $f ]] && ! grep -q "$arg" "$f" || return 0
+  sudo cp "$f" "$f.bak"
+  sudo sed -E -i "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $arg\"/" "$f"
+  sudo grub-mkconfig -o /boot/grub/grub.cfg
+}
+
+
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
   if command -v apt-get >/dev/null; then
-    vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput
-    xkb_pkg=x11-xkb-utils fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg=
+    vim_pkg=vim oath_pkg=oathtool dmenu_pkg=suckless-tools xrandr_pkg=x11-xserver-utils xinput_pkg=xinput 
+    xkb_pkg=x11-xkb-utils fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg= notify_pkg=libnotify-bin
   else
     vim_pkg=gvim oath_pkg=oath-toolkit dmenu_pkg=dmenu xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput
-    xkb_pkg=xorg-setxkbmap fd_pkg=fd pactl_pkg=libpulse bt_pkg=bluetui
+    xkb_pkg=xorg-setxkbmap fd_pkg=fd pactl_pkg=libpulse bt_pkg=bluetui notify_pkg=libnotify
   fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$dmenu_pkg" "$xrandr_pkg" "$xinput_pkg" "$xkb_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
-    awesome picom xcape xbindkeys autorandr j4-dmenu-desktop maim redshift age xdotool xclip brightnessctl     
+    awesome picom xcape xbindkeys autorandr j4-dmenu-desktop maim redshift age xdotool xclip brightnessctl ddcutil \
+    $notify_pkg
 
+  # ddcutil setup
+  echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
+  getent group i2c >/dev/null && sudo usermod -aG i2c "$USER"
 
   install_yay
   if command -v yay >/dev/null; then
-    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd yt-dlp-nightly-bin  \
+    yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs \
+      || echo "warning: yt-dlp AUR install failed" >&2
+    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \
       || echo "warning: some AUR packages failed" >&2
   fi
   install_tailscale
@@ -155,6 +172,8 @@ main() {
   desktop_settings "$dir"
 
   setup_pinetab2
+
+  setup_nitro
 
   build_coc "$dir"
 

@@ -20,6 +20,20 @@ set nu rnu
 set linebreak
 cmap w!! w !sudo tee > /dev/null %
 
+" Over SSH: also send yanks to the local clipboard via OSC 52 (kitty supports it)
+if !empty($SSH_TTY)
+  function! s:Osc52Yank() abort
+    if v:event.operator !=# 'y' | return | endif
+    let l:text = join(v:event.regcontents, "\n") . (v:event.regtype ==# 'V' ? "\n" : '')
+    call echoraw("\e]52;c;" . system('base64 -w0', l:text) . "\x07")
+  endfunction
+  augroup osc52
+    autocmd!
+    autocmd TextYankPost * call s:Osc52Yank()
+  augroup END
+endif
+
+
 
 " Treat CSVs as plain text (for plugins)
 autocmd BufRead,BufNewFile *.csv,*.tsv setlocal filetype=text syntax=OFF

@@ -142,7 +142,7 @@ setup_kde_shortcuts() {
 kitty|Ctrl+Alt+T|kitty --start-as=maximized
 passagemenu|Ctrl+Alt+P|passagemenu-otp -i
 nmdmenu|Ctrl+Alt+N|networkmanager_dmenu -i
-emojipick|Ctrl+Alt+J|emojipick
+emoji|Ctrl+Alt+J|dmenu-emoji
 omnifind|Ctrl+Alt+F|omnifind
 EOF
 }
@@ -161,7 +161,7 @@ main() {
   fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
-    awesome picom xcape xbindkeys autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
+    awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
     $notify_pkg gammastep $bemenu_pkgs wl-clipboard
 
   # ddcutil setup

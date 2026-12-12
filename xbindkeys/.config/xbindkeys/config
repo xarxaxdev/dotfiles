@@ -1,0 +1,28 @@
+# xbindkeys: cross-desktop shortcuts for every X11 session (awesome, Cinnamon, XFCE, Plasma X11).
+# Plasma Wayland gets the same keys via setup.sh (setup_kde_shortcuts).
+# Layout switching (Alt+Space / Ctrl+Alt+Space) is done by XKB, not here.
+
+"kitty --start-as=maximized"
+	control+alt + t
+
+"passagemenu-otp -i"
+	control+alt + p
+
+"networkmanager_dmenu -i"
+	control+alt + n
+
+"warpd --hint2 --click 1"
+	control+alt + Return
+
+"dmenu-emoji"
+	control+alt + j
+
+"omnifind"
+	control+alt + f
+
+# Ctrl+Up/Down -> PageUp/PageDown (Release: incompatible with key-holding)
+"xdotool key --clearmodifiers Page_Down"
+	Control+Mod2 + Down + Release
+
+"xdotool key --clearmodifiers Page_Up"
+	Control+Mod2 + Up + Release

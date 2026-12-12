@@ -93,7 +93,7 @@ build_coc() {
 
 # PineTab2 only: landscape panel, no suspend on keyboard fold, saner wifi
 setup_pinetab2() {
-  tr -d '\0' < /proc/device-tree/model 2>/dev/null | grep -q PineTab2 || return 0
+  [[ -r /proc/device-tree/model ]] && tr -d '\0' < /proc/device-tree/model | grep -q PineTab2 || return 0
   local arg='video=DSI-1:panel_orientation=right_side_up' bt=/boot/boot.txt
 
   # 1. panel orientation on the kernel cmdline (boot.txt is a pacman backup file, survives updates)
@@ -171,7 +171,7 @@ main() {
   install_yay
   if command -v yay >/dev/null; then
     yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid \
-      || echo "warning: yt-dlp AUR install failed" >&2
+      || echo "warning: (yt-dlp, dmenu-emoji, ttf-droid) AUR install failed" >&2
     yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \
       || echo "warning: some AUR packages failed" >&2
   fi

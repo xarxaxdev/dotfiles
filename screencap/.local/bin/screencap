@@ -1,0 +1,7 @@
+#!/bin/sh
+# screencap: select a region, copy it to the clipboard as PNG (X11: maim, Wayland: grim + slurp)
+if [ -n "$WAYLAND_DISPLAY" ]; then
+  grim -g "$(slurp)" - | wl-copy -t image/png
+else
+  maim -s | xclip -selection clipboard -t image/png
+fi

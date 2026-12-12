@@ -144,6 +144,7 @@ passagemenu|Ctrl+Alt+P|passagemenu-otp -i
 nmdmenu|Ctrl+Alt+N|networkmanager_dmenu -i
 emoji|Ctrl+Alt+J|dmenu-emoji
 omnifind|Ctrl+Alt+F|omnifind
+screencap|Print|screencap
 EOF
 
   # KWin actions: same desktop navigation as awesome
@@ -170,7 +171,7 @@ main() {
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
     awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
-    $notify_pkg gammastep $bemenu_pkgs wl-clipboard xbindkeys
+    $notify_pkg gammastep $bemenu_pkgs wl-clipboard xbindkeys grim slurp
 
   # ddcutil setup
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null

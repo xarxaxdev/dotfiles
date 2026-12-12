@@ -130,7 +130,7 @@ main() {
 
   install_yay
   if command -v yay >/dev/null; then
-    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \
+    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd yt-dlp-nightly-bin  \
       || echo "warning: some AUR packages failed" >&2
   fi
   install_tailscale

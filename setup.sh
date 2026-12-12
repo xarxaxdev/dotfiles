@@ -103,10 +103,13 @@ setup_pinetab2() {
     (cd /boot && sudo ./mkscr) || echo "warning: mkscr failed, boot.scr not rebuilt" >&2
   fi
 
-  # 2. folding the keyboard back trips the lid sensor: don't suspend
+
+  # 2. logind: keyboard fold trips the lid sensor (ignore it); power key suspends, long press powers off
   sudo mkdir -p /etc/systemd/logind.conf.d
-  printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\n' \
-    | sudo tee /etc/systemd/logind.conf.d/lid.conf >/dev/null
+  sudo rm -f /etc/systemd/logind.conf.d/lid.conf
+  printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandlePowerKey=suspend\nHandlePowerKeyLongPress=poweroff\n' \
+    | sudo tee /etc/systemd/logind.conf.d/pinetab.conf >/dev/null
+
 
   # 3. bes2600 wifi behaves better without power saving
   sudo mkdir -p /etc/NetworkManager/conf.d

@@ -179,6 +179,8 @@ main() {
 
   build_coc "$dir"
 
+  # setup keyboard layouts + CapsLock -> Escape
+  sudo localectl set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape"
 }
 main "$@"
 

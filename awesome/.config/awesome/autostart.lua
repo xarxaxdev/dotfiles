@@ -7,9 +7,6 @@ end
 
 -- one-shot settings (safe to re-run)
 
--- Setup my keyboard layouts
--- CapsLock -> Escape
-run("setxkbmap -layout us,de,es -variant ,,cat -option '' -option caps:escape") -- '' stops options piling up
 -- Disable screensaver and DPMS
 run("xset s off -dpms s noblank")
 -- Set up dual screens

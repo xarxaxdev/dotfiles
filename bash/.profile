@@ -18,6 +18,12 @@ export PASSAGE_IDENTITIES_FILE="$XDG_DATA_HOME/passage/identities"
 export PKG_BACKUP_PATH="$XDG_DATA_HOME/pkg_backup"
 
 
+# Keyboard layouts for wlroots Wayland compositors (somewm, sway); X11 uses ~/.xprofile
+export XKB_DEFAULT_LAYOUT="us,de,es"
+export XKB_DEFAULT_VARIANT=",,cat"
+export XKB_DEFAULT_OPTIONS="grp:alt_space_toggle,caps:escape"
+
+
 export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 #This makes conda environments in python not whiny
 # prepend to PATH unless already present; the last call ends up first
 path_prepend() {

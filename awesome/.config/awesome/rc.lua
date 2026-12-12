@@ -16,6 +16,7 @@ gears.timer {
 
 require("errors")  -- import local errors.lua
 require("autostart") -- import local autostart.lua
+require("kblayout") -- import local autostart.lua
 
 local vars = require("vars")
 -- temporary: the rest of rc.lua (and keybindings.lua) still use these globals

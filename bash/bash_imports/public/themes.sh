@@ -10,14 +10,20 @@ if declare -F _prompt_hook >/dev/null && [[ $PROMPT_COMMAND != *_prompt_hook* ]]
 fi
 
 
-# Keyboard layout segment: empty when there's no X or no xkb-switch
+# Keyboard layout segment:
+#   Linux console     -> console keymap from /etc/vconsole.conf
+#   graphical session -> $XDG_RUNTIME_DIR/kblayout, written by the WM (awesome/kblayout.lua)
+#   SSH / otherwise   -> nothing (the client's layout applies, not ours)
+_kbd_tty=$(tty 2>/dev/null)
 _kbd_layout() {
-    [[ -n ${DISPLAY-} ]] && command -v xkb-switch >/dev/null || return 0
     local l
-    l=$(xkb-switch) || return 0
-    printf '[%s] ' "${l^^}"
+    if [[ $_kbd_tty == /dev/tty[0-9]* ]]; then
+        [[ -r /etc/vconsole.conf ]] && l=$(sed -n 's/^KEYMAP="\{0,1\}\([^"]*\)"\{0,1\}/\1/p' /etc/vconsole.conf)
+    elif [[ -n ${XDG_RUNTIME_DIR-} && -r $XDG_RUNTIME_DIR/kblayout ]]; then
+        l=$(<"$XDG_RUNTIME_DIR/kblayout")
+    fi
+    [[ -n $l ]] && printf '[%s] ' "${l^^}"
 }
-
 
 # Colors only when the terminal supports them
 _use_color=false

@@ -32,23 +32,27 @@ au BufRead,BufNewFile *.mojo set filetype=python
 let g:keyboard_layout = '!!'
 
 
-
-
+" Current keyboard layout: written by the WM (awesome/kblayout.lua) to
+" $XDG_RUNTIME_DIR/kblayout on every XKB layout change. Empty if absent.
 function! GetKeyboardLayoutFromFile()
-  let path = expand('~/.config/vim/keyboard_layout')
+  if empty($XDG_RUNTIME_DIR)
+    return ''
+  endif
+  let path = $XDG_RUNTIME_DIR . '/kblayout'
   if !filereadable(path)
-    return '??'
+    return ''
   endif
   for attempt in range(5)
     let lines = readfile(path)
     if len(lines) > 0
       let line = trim(lines[0])
-      return line !=# '' ? toupper(strpart(line, 0, 2)) : '??'
+      return line !=# '' ? toupper(strpart(line, 0, 2)) : ''
     endif
     execute 'sleep 50m'
   endfor
-  return '??'
+  return ''
 endfunction
+
 
 function! UpdateKeyboardLayout(timer)
   let l:new = GetKeyboardLayoutFromFile()

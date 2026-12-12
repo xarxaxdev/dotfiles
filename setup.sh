@@ -150,7 +150,7 @@ main() {
 
   install_yay
   if command -v yay >/dev/null; then
-    yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs \
+    yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid \
       || echo "warning: yt-dlp AUR install failed" >&2
     yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \
       || echo "warning: some AUR packages failed" >&2
@@ -180,8 +180,11 @@ main() {
   build_coc "$dir"
 
   # keyboard layouts + CapsLock -> Escape (X11), fixed US layout on the TTY
-  sudo localectl --no-convert set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape"
-  sudo localectl --no-convert set-keymap us
+  if command -v localectl >/dev/null; then
+    sudo localectl --no-convert set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape" \
+      && sudo localectl --no-convert set-keymap us \
+      || echo "warning: localectl failed, keyboard layout not configured" >&2
+  fi
 
 }
 main "$@"

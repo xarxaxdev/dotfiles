@@ -32,5 +32,5 @@ run("pgrep -x picom   || picom -b")
 -- Free the SUPER key! (Windows in most keyboards) 
 run("pgrep -x xcape   || xcape -e 'Super_L=Control_L|Escape'")
 
-run('pgrep -x xbindkeys || PASSWORD_STORE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pass" xbindkeys -f "${XDG_CONFIG_HOME:-$HOME/.config}/xbindkeys/config"')
+run('pgrep -x xbindkeys || xbindkeys -f "${XDG_CONFIG_HOME:-$HOME/.config}/xbindkeys/config"')
 

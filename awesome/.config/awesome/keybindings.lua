@@ -94,12 +94,6 @@ local globalkeys = gears.table.join(
     awful.spawn.with_shell(
         "j4-dmenu-desktop --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
 end),
-    -- Omni finder
-    awful.key({ "Control", "Mod1" }, "f", function()
-        awful.spawn.with_shell(
-        "f=$(command -v fd || command -v fdfind); \"$f\" . \"$HOME\" -t f | dmenu -i -p 'Open:' | xargs -r -d '\\n' xdg-open")
-
-end),
     -- Changing workspace (tag in  awesomewm)
     awful.key({ "Control","Mod1" }, "Left",  function()
         local t = awful.screen.focused().selected_tag

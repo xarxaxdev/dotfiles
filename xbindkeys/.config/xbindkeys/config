@@ -87,6 +87,9 @@
 "dmenu-emoji | dmenu -i -l 10 | awk '{print $1}' | tr -d '\n' | xclip -selection clipboard"
 	control+alt + j
 
+"f=$(command -v fd || command -v fdfind); \"$f\" . \"$HOME\" -t f | bemenu -i -p 'Open:' | xargs -r -d '\n' xdg-open"
+	control+alt + f
+
 #"sh -c 'sleep 1 && scrot -s - | xclip -selection clipboard -t image/png'"#what works in xfce
 #	control + alt + print
 

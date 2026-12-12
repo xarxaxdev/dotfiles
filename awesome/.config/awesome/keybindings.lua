@@ -103,7 +103,7 @@ local globalkeys = gears.table.join(
     -- QUIT (default config is Modkey + Shift + q)
     awful.key({ "Mod1", "Control" }, "q",  function() awesome.quit() end ),
     -- Screencap region
-    awful.key({}, "Print", function() awful.spawn("screencap") end)
+    awful.key({}, "Print", function() awful.spawn("screencap") end),
     -- Launcher on Super alone (look at autostart/xcape to see why this key combo)
     awful.key({ "Control" }, "Escape", function()
         awful.spawn.with_shell(

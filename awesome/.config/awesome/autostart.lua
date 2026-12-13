@@ -10,15 +10,8 @@ if not os.getenv("WAYLAND_DISPLAY") then
     -- Disable screensaver and DPMS
     run("xset s off -dpms s noblank")
 
-    -- Screens: PineTab2 panel is natively portrait; elsewhere use the mirrored profile
-    run([[
-      if xrandr | grep -q '^DSI-1 connected'; then
-        xrandr --output DSI-1 --rotate right
-        xinput map-to-output "pointer:Goodix Capacitive TouchScreen" DSI-1
-      else
-        autorandr -l mirrored
-      fi
-    ]])
+    -- Screens: PineTab2 rotation comes from Xorg (xorg.conf.d) and touch from udev; elsewhere use the mirrored profile
+    run("xrandr | grep -q '^DSI-1 connected' || autorandr -l mirrored")
 
     -- Compositor (for enabling transparency)
     run("pgrep -x picom   || picom -b")

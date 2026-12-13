@@ -91,7 +91,9 @@ build_coc() {
     || echo "warning: coc.nvim build failed" >&2
 }
 
-# PineTab2 only: landscape panel, no suspend on keyboard fold, saner wifi
+
+
+# PineTab2 only: landscape panel (kernel, X11, touch), no suspend on keyboard fold, saner wifi
 setup_pinetab2() {
   [[ -r /proc/device-tree/model ]] && tr -d '\0' < /proc/device-tree/model | grep -q PineTab2 || return 0
   local arg='video=DSI-1:panel_orientation=right_side_up' bt=/boot/boot.txt
@@ -103,23 +105,26 @@ setup_pinetab2() {
     (cd /boot && sudo ./mkscr) || echo "warning: mkscr failed, boot.scr not rebuilt" >&2
   fi
 
-
   # 2. logind: keyboard fold trips the lid sensor (ignore it); power key suspends, long press powers off
   sudo mkdir -p /etc/systemd/logind.conf.d
   sudo rm -f /etc/systemd/logind.conf.d/lid.conf
   printf '[Login]\nHandleLidSwitch=ignore\nHandleLidSwitchExternalPower=ignore\nHandlePowerKey=suspend\nHandlePowerKeyLongPress=poweroff\n' \
     | sudo tee /etc/systemd/logind.conf.d/pinetab.conf >/dev/null
 
-
   # 3. bes2600 wifi behaves better without power saving
   sudo mkdir -p /etc/NetworkManager/conf.d
   printf '[connection]\nwifi.powersave = 2\n' \
     | sudo tee /etc/NetworkManager/conf.d/wifi-powersave.conf >/dev/null
 
-  # 4. touchscreen follows the landscape rotation; done in libinput so it works in every session
-  #    (somewm doesn't rotate touch input itself; Xorg would need xinput map-to-output otherwise)
+  # 4. touchscreen follows the landscape rotation, done in libinput so it works in every session
+  #    (somewm doesn't rotate touch input itself)
   printf '%s\n' 'ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="Goodix Capacitive TouchScreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 1 0 -1 0 1"' \
     | sudo tee /etc/udev/rules.d/99-pinetab-touch.rules >/dev/null
+
+  # 5. X11 sessions (SDDM greeter, awesome) rotate the panel via Xorg; Wayland does it via kanshi
+  sudo mkdir -p /etc/X11/xorg.conf.d
+  printf 'Section "Monitor"\n    Identifier "DSI-1"\n    Option "Rotate" "right"\nEndSection\n' \
+    | sudo tee /etc/X11/xorg.conf.d/20-pinetab-rotate.conf >/dev/null
 }
 
 

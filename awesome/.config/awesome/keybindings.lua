@@ -41,6 +41,10 @@ local function backlight(arg)
     end)
 end
 
+local function launcher()
+    awful.spawn.with_shell("j4-dmenu-desktop --dmenu=bemenu --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
+end
+
 
 -- Ctrl+Up/Down -> PageUp/PageDown, without xdotool (awesome's own fake_input)
 local function remap(key)
@@ -265,5 +269,20 @@ local clientkeys = gears.table.join(
         end ,
         {description = "(un)maximize horizontally", group = "client"})
 )
+
+
+-- Super alone -> launcher. On X11 xcape does this (Super_L -> Ctrl+Escape); on Wayland there is no xcape,
+-- so catch the release of Super_L here, unless another bound key was pressed while Super was held.
+if os.getenv("WAYLAND_DISPLAY") then
+    local super_used = false
+    globalkeys = gears.table.join(globalkeys,
+        awful.key({}, "Super_L", function() super_used = false end),                       -- press
+        awful.key({ "Mod4" }, "Super_L", nil, function() if not super_used then launcher() end end)) -- release
+    for _, keys in ipairs({ globalkeys, clientkeys }) do
+        for _, k in ipairs(keys) do
+            if k.key ~= "Super_L" then k:connect_signal("press", function() super_used = true end) end
+        end
+    end
+end
 
 return { globalkeys = globalkeys, clientkeys = clientkeys }

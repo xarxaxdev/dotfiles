@@ -33,6 +33,14 @@ local vars = require("vars")
 terminal, editor, editor_cmd, modkey = vars.terminal, vars.editor, vars.editor_cmd, vars.modkey
 
 
+
+-- somewm: rotate the PineTab2 panel here, before the wallpaper/bar are created
+-- (kanshi would do it later, after somewm already sized things for portrait)
+if output and output.get_by_name then
+    local dsi = output.get_by_name("DSI-1")
+    if dsi then dsi.transform = "270" end
+end
+
 require("theme") -- import local theme.lua
 require("bar") -- import local bar.lua
 -- loads menu and widgets as well

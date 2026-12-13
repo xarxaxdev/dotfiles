@@ -179,6 +179,8 @@ main() {
 
   install_yay
   if command -v yay >/dev/null; then
+    yay -S --needed --noconfirm awesome some\
+      || echo "warning: (awesome, some) AUR install failed" >&2
     yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid \
       || echo "warning: (yt-dlp, dmenu-emoji, ttf-droid) AUR install failed" >&2
     yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \

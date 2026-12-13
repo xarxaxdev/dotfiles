@@ -20,8 +20,6 @@ if not os.getenv("WAYLAND_DISPLAY") then
 else
     -- Wayland (somewm): screen profiles via kanshi (autorandr counterpart)
     run("pgrep -x kanshi || kanshi")
-    -- Wallpaper via swaybg: somewm's own wallpaper keeps its first size (breaks after kanshi rotates/resizes)
-    run("pgrep -x swaybg || swaybg -m fill -i ~/Pictures/desktop_bg/desktop.jpg")
 end
 
 

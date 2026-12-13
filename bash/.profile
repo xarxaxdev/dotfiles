@@ -24,7 +24,7 @@ export XKB_DEFAULT_VARIANT=",,cat"
 export XKB_DEFAULT_OPTIONS="grp:alt_space_toggle,caps:escape"
 
 export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
-export QTWEBENGINE_CHROMIUM_FLAGS="--force-dark-mode"
+export QTWEBENGINE_CHROMIUM_FLAGS="--blink-settings=preferredColorScheme=0"
 
 
 export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 #This makes conda environments in python not whiny

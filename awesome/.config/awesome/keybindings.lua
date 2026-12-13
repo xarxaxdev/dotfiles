@@ -115,7 +115,7 @@ local globalkeys = gears.table.join(
     -- Show shortcuts
     awful.key({ "Mod4",}, "h",hotkeys_popup.show_help),
     -- Standard program
-    hwful.key({ "Mod4", }, "r", awesome.restart), -- yeload config
+    awful.key({ "Mod4", }, "r", awesome.restart), -- yeload config
     awful.key({"Control","Mod1"}, "r", awesome.restart),
     -- QUIT (default config is Modkey + Shift + q)
     awful.key({ "Mod1", "Control" }, "q",  function() awesome.quit() end ),

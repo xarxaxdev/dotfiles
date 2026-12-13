@@ -115,7 +115,13 @@ setup_pinetab2() {
   sudo mkdir -p /etc/NetworkManager/conf.d
   printf '[connection]\nwifi.powersave = 2\n' \
     | sudo tee /etc/NetworkManager/conf.d/wifi-powersave.conf >/dev/null
+
+  # 4. touchscreen follows the landscape rotation; done in libinput so it works in every session
+  #    (somewm doesn't rotate touch input itself; Xorg would need xinput map-to-output otherwise)
+  printf '%s\n' 'ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="Goodix Capacitive TouchScreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 1 0 -1 0 1"' \
+    | sudo tee /etc/udev/rules.d/99-pinetab-touch.rules >/dev/null
 }
+
 
 # Acer Nitro ANV16-41 only: amdgpu sometimes picks AUX backlight, which the panel ignores; force PWM
 setup_nitro() {

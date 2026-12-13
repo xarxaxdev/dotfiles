@@ -4,7 +4,7 @@ local beautiful = require("beautiful")
 
 beautiful.init(gears.filesystem.get_themes_dir() .. "default/theme.lua")
 
-beautiful.wallpaper = os.getenv("HOME") .. "/Pictures/background_pictures/ffx_backgrounds/unblurimageai_unblur_FFXArtworkZanarkand.jpg"
+beautiful.wallpaper = os.getenv("HOME") .. "/Pictures/desktop_bg/desktop.jpg"
 beautiful.font          = "Hasklug Mono Book, Bold 12"
 beautiful.border_width  = 6
 beautiful.border_focus  = "#ff0000"

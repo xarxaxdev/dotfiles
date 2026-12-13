@@ -45,6 +45,9 @@ awful.rules.rules = {
         end
         return c.screen
     end } },
+-- kitty: let the WM maximize it (somewm ignores the client's own maximize request,
+-- and kitty would otherwise size itself from the unrotated output mode)
+{ rule = { class = "kitty" }, properties = { maximized = true } },
 
     -- Floating clients.
     -- { rule_any = {

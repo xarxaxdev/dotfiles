@@ -102,3 +102,8 @@ awful.screen.connect_for_each_screen(function(s)
     }
 end)
 
+
+-- somewm: kanshi may rotate/resize outputs after startup; redraw once things have settled
+gears.timer { timeout = 2, single_shot = true, autostart = true,
+              callback = function() for s in screen do set_wallpaper(s) end end }
+

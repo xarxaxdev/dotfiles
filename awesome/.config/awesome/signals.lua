@@ -5,6 +5,24 @@ local wibox       = require("wibox")
 local beautiful   = require("beautiful")
 local keybindings = require("keybindings")
 
+
+-- Keep floating windows inside the workarea: apps restore old sizes (e.g. from 1920x1200),
+-- and kanshi changes the screen size when a monitor is (un)plugged.
+local function fit(c)
+    if not c.screen or c.fullscreen then return end
+    local wa, g, bw = c.screen.workarea, c:geometry(), 2 * c.border_width
+    if g.width > wa.width - bw or g.height > wa.height - bw then
+        c:geometry { width = math.min(g.width, wa.width - bw), height = math.min(g.height, wa.height - bw) }
+    end
+    awful.placement.no_offscreen(c, { honor_workarea = true })
+end
+
+screen.connect_signal("property::workarea", function(s)
+    for _, c in ipairs(s.clients) do fit(c) end
+end)
+
+
+
 -- {{{ Signals
 -- Signal function to execute when a new client appears.
 client.connect_signal("manage", function(c)
@@ -17,6 +35,7 @@ client.connect_signal("manage", function(c)
       and not c.size_hints.program_position then
         awful.placement.no_offscreen(c)
     end
+    fit(c)
 end)
 
 -- Add a titlebar if titlebars_enabled is set to true in the rules.

@@ -36,6 +36,15 @@ awful.rules.rules = {
     -- titlebars on normal windows and dialogs
     { rule_any = { type = { "normal", "dialog" } },
       properties = { titlebars_enabled = true } },
+    -- somewm: mirrored outputs (kanshi, same position) appear as two overlapping screens.
+    -- Keep windows on the primary screen (the one with the bar) while that is the case.
+    { rule = {}, properties = { screen = function(c)
+        local p = screen.primary
+        for s in screen do
+            if s ~= p and s.geometry.x == p.geometry.x and s.geometry.y == p.geometry.y then return p end
+        end
+        return c.screen
+    end } },
 
     -- Floating clients.
     -- { rule_any = {

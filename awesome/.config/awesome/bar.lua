@@ -43,9 +43,7 @@ local tasklist_buttons = gears.table.join(
     awful.button({ }, 4, function() awful.client.focus.byidx(1) end),
     awful.button({ }, 5, function() awful.client.focus.byidx(-1) end)
 )
-
 local function set_wallpaper(s)
-    if os.getenv("WAYLAND_DISPLAY") then return end   -- Wayland: swaybg draws it (see autostart.lua)
     local wallpaper = beautiful.wallpaper
     if not wallpaper then return end
     if type(wallpaper) == "function" then wallpaper = wallpaper(s) end

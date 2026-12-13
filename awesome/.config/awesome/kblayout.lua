@@ -8,6 +8,8 @@ if not dir or dir == "" then return end             -- no runtime dir: nothing t
 local file = dir .. "/kblayout"
 
 local function save()
+    local groups = kbl.get_groups_from_group_names(awesome.xkb_get_group_names())
+    if not groups then return end                            -- no keymap info (yet)
     local idx = awesome.xkb_get_layout_group() + 1          -- xkb groups are 0-based
     for _, g in ipairs(kbl.get_groups_from_group_names(awesome.xkb_get_group_names())) do
         if g.group_idx == idx then

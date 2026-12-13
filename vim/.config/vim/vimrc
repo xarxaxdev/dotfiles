@@ -1,6 +1,7 @@
 set wildmenu
 set wildmode=longest:full,full
 
+
 set fileencoding=utf-8
 autocmd FileType csv setlocal foldmethod=manual nofoldenable
 
@@ -11,6 +12,8 @@ autocmd FileType csv setlocal foldmethod=manual nofoldenable
 set encoding=utf-8
 " set number
 set clipboard=unnamedplus
+" On X11 sessions ignore a leaked WAYLAND_DISPLAY (e.g. from a nested compositor)
+if $XDG_SESSION_TYPE ==# 'x11' | set clipmethod=x11 | endif
 imap <C-s> <esc>:w<CR>a
 set ts=4 sw=4
 set guifont=Monaco:h20

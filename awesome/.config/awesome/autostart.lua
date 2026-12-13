@@ -5,28 +5,23 @@ local function run(cmd)
 end
 
 
--- one-shot settings (safe to re-run)
+-- X11 only (awesome); somewm/Wayland skips this: these tools need an X server
+if not os.getenv("WAYLAND_DISPLAY") then
+    -- Disable screensaver and DPMS
+    run("xset s off -dpms s noblank")
 
--- Disable screensaver and DPMS
-run("xset s off -dpms s noblank")
--- Set up dual screens
---
--- Screens: PineTab2 panel is natively portrait; elsewhere use the mirrored profile
-run([[
-  if xrandr | grep -q '^DSI-1 connected'; then
-    xrandr --output DSI-1 --rotate right
-    xinput map-to-output "pointer:Goodix Capacitive TouchScreen" DSI-1
-  else
-    autorandr -l mirrored
-  fi
-]])
+    -- Screens: PineTab2 panel is natively portrait; elsewhere use the mirrored profile
+    run([[
+      if xrandr | grep -q '^DSI-1 connected'; then
+        xrandr --output DSI-1 --rotate right
+        xinput map-to-output "pointer:Goodix Capacitive TouchScreen" DSI-1
+      else
+        autorandr -l mirrored
+      fi
+    ]])
 
-
--- daemons: only start if not already running
-
--- Compositor (for enabling transparency)
-run("pgrep -x picom   || picom -b")
--- Free the SUPER key! (Windows in most keyboards) 
-run("pgrep -x xcape   || xcape -e 'Super_L=Control_L|Escape'")
-
-
+    -- Compositor (for enabling transparency)
+    run("pgrep -x picom   || picom -b")
+    -- Free the SUPER key! (Windows in most keyboards)
+    run("pgrep -x xcape   || xcape -e 'Super_L=Control_L|Escape'")
+end

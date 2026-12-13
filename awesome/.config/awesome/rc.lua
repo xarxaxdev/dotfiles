@@ -16,6 +16,16 @@ gears.timer {
 
 require("errors")  -- import local errors.lua
 require("autostart") -- import local autostart.lua
+
+-- Keyboard layouts on somewm (Wayland): set in Lua via awful.input.
+-- awesome (X11) has no awful.input and gets the same layouts from localectl/Xorg.
+local has_input, input = pcall(require, "awful.input")
+if has_input then
+    input.xkb_layout  = "us,de,es"
+    input.xkb_variant = ",,cat"
+    input.xkb_options = "grp:alt_space_toggle,caps:escape"
+end
+
 require("kblayout") -- import local kblayout.lua
 
 local vars = require("vars")

@@ -16,6 +16,7 @@ vars.editor_cmd = vars.terminal .. " -e " .. vars.editor
 -- However, you can use another modifier like Mod1, but it may interact with others.
 vars.modkey     = "Mod4"
 
+
 local all_layouts = {   -- defaults, kept for reference
     awful.layout.suit.floating,
     awful.layout.suit.tile,
@@ -32,7 +33,14 @@ local all_layouts = {   -- defaults, kept for reference
     awful.layout.suit.corner.nw,
 }
 
-awful.layout.layouts = { awful.layout.suit.floating }
+if awful.layout.append_default_layouts then          -- awesome-git / somewm
+    tag.connect_signal("request::default_layouts", function()
+        awful.layout.append_default_layouts({ awful.layout.suit.floating })
+    end)
+else                                                  -- awesome 4.3
+    awful.layout.layouts = { awful.layout.suit.floating }
+end
+
 -- awful.layout.layouts = all_layouts   -- swap back if needed
 
 return vars

@@ -23,6 +23,7 @@ export XKB_DEFAULT_LAYOUT="us,de,es"
 export XKB_DEFAULT_VARIANT=",,cat"
 export XKB_DEFAULT_OPTIONS="grp:alt_space_toggle,caps:escape"
 
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
 
 export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 #This makes conda environments in python not whiny
 # prepend to PATH unless already present; the last call ends up first

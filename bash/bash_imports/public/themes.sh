@@ -9,6 +9,7 @@ if declare -F _prompt_hook >/dev/null && [[ $PROMPT_COMMAND != *_prompt_hook* ]]
     PROMPT_COMMAND="_prompt_hook${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 fi
 
+export QTWEBENGINE_CHROMIUM_FLAGS="--force-dark-mode"
 
 # Keyboard layout segment:
 #   Linux console     -> console keymap from /etc/vconsole.conf

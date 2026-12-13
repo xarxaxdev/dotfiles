@@ -28,3 +28,5 @@ else
     -- Wayland (somewm): screen profiles via kanshi (autorandr counterpart)
     run("pgrep -x kanshi || kanshi")
 end
+
+

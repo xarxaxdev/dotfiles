@@ -121,7 +121,7 @@ setup_pinetab2() {
   printf '%s\n' 'ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="Goodix Capacitive TouchScreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 1 0 -1 0 1"' \
     | sudo tee /etc/udev/rules.d/99-pinetab-touch.rules >/dev/null
 
-  # 5. X11 sessions (SDDM greeter, awesome) rotate the panel via Xorg; Wayland does it via kanshi
+  # 5. X11 sessions (SDDM greeter, awesome) rotate the panel via Xorg; Wayland via rc.lua/kanshi
   sudo mkdir -p /etc/X11/xorg.conf.d
   printf 'Section "Monitor"\n    Identifier "DSI-1"\n    Option "Rotate" "right"\nEndSection\n' \
     | sudo tee /etc/X11/xorg.conf.d/20-pinetab-rotate.conf >/dev/null
@@ -192,7 +192,8 @@ main() {
   if command -v yay >/dev/null; then
 
     sudo pacman -S --needed --noconfirm pipewire pipewire-pulse wireplumber
-    systemctl --user enable --now pipewire pipewire-pulse wireplumber
+    systemctl --user enable --now pipewire pipewire-pulse wireplumber \
+      || echo "warning: could not enable pipewire (no user session?)" >&2
     yay -S --needed --noconfirm --mflags --ignorearch somewm \
       || echo "warning: somewm AUR install failed" >&2
     yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid \

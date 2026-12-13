@@ -1,4 +1,4 @@
-alias yt-dlp='yt-dlp --geo-bypass -R 3 -f "mp4"'
+alias yt-dlp='yt-dlp --geo-bypass -R 3 -S res:720,vcodec:h264,ext:mp4:m4a'
 alias yt-dlp_music='command yt-dlp --geo-bypass -R 3 --extract-audio --audio-format mp3'
 
 # REMEMBER TO RUN CMUS_LIBRARY WHILE CMUS is running

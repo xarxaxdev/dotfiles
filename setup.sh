@@ -190,6 +190,9 @@ main() {
 
   install_yay
   if command -v yay >/dev/null; then
+
+    sudo pacman -S --needed --noconfirm pipewire pipewire-pulse wireplumber
+    systemctl --user enable --now pipewire pipewire-pulse wireplumber
     yay -S --needed --noconfirm --mflags --ignorearch somewm \
       || echo "warning: somewm AUR install failed" >&2
     yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid \

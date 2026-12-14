@@ -199,7 +199,7 @@ main() {
 
   install_yay
   if command -v yay >/dev/null; then
-
+    sudo timedatectl set-ntp true
     sudo pacman -S --needed --noconfirm pipewire pipewire-pulse wireplumber
     systemctl --user enable --now pipewire pipewire-pulse wireplumber \
       || echo "warning: could not enable pipewire (no user session?)" >&2

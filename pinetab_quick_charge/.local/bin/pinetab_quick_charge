@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# PineTab2: raise charger input limit (driver defaults to 450mA); only up to what the charger is rated for
+# usage: pinetab_quick_charge [mA]   (default 1500, resets on replug/reboot)
+f=/sys/class/power_supply/rk817-charger/input_current_limit
+[[ -e $f ]] || { echo "not a PineTab2" >&2; exit 1; }
+echo "${1:-1500}000" | sudo tee "$f" >/dev/null && cat /sys/class/power_supply/*/status

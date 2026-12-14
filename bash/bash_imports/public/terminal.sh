@@ -4,7 +4,7 @@ if [[ $TERM == xterm-kitty ]] && command -v kitten >/dev/null; then
     alias mpv='mpv --vo=kitty --vo-kitty-use-shm=yes'
 fi
 
-alias bad_apple='command -v tplay >/dev/null || cargo install --locked tplay; f=${XDG_CACHE_HOME:-$HOME/.cache}/bad_apple.mp4; [[ -f $f ]] || yt-dlp -f "b[ext=mp4]/b" -o "$f" https://www.youtube.com/watch?v=FtutLA63Cp8; tplay "$f"' 
+alias bad_apple='command -v tplay >/dev/null || cargo install tplay; f=${XDG_CACHE_HOME:-$HOME/.cache}/bad_apple.mp4; [[ -f $f ]] || yt-dlp -f "b[ext=mp4]/b" -o "$f" https://www.youtube.com/watch?v=FtutLA63Cp8; tplay "$f"' 
 
 pull_key() {
   local url=https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/id_ed25519.pub k

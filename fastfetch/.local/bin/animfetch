@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# animfetch [DIR]: ASCII frames (*.txt) animated next to fastfetch info; any key stops
+frames=("${1:-$HOME/.config/fastfetch/frames}"/*.txt)
+info=$(fastfetch -l none --pipe false | sed 's/\x1b\[[0-9;]*[GKHF]//g')
+w=$(( $(wc -L < "${frames[0]}") + 2 ))
+clear; tput civis; trap 'tput cnorm' EXIT
+while :; do
+  for f in "${frames[@]}"; do
+    tput cup 0 0
+    paste -d '' <(awk -v w="$w" '{printf "%-*s\n", w, $0}' "$f") <(printf '%s\n' "$info")
+    read -rsn1 -t 0.066 && exit
+  done
+done

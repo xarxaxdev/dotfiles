@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# animfetch-frames VIDEO|GIF [SIZE] [FPS]: convert to ASCII frames for animfetch
+d=~/.config/fastfetch/frames
+rm -rf "$d"; mkdir -p "$d"
+ffmpeg -loglevel error -i "$1" -vf "fps=${3:-15}" "$d/%04d.png" || exit 1
+for f in "$d"/*.png; do chafa -f symbols --symbols ascii -c none -s "${2:-40x20}" "$f" > "${f%.png}.txt"; rm "$f"; done
+echo "$(ls "$d" | wc -l) frames in $d"

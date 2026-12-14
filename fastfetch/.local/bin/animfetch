@@ -7,7 +7,7 @@ clear; tput civis; trap 'tput cnorm' EXIT
 while :; do
   for f in "${frames[@]}"; do
     tput cup 0 0
-    paste -d '' <(awk -v w="$w" '{printf "%-*s\n", w, $0}' "$f") <(printf '%s\n' "$info")
+    awk -v w="$w" 'NR==FNR{a[NR]=$0; m=NR; next} {printf "%-*s%s\n", w, a[FNR], $0} END{for(i=FNR+1;i<=m;i++) print a[i]}' "$f" <(printf '%s\n' "$info")
     read -rsn1 -t 0.066 && exit
   done
 done

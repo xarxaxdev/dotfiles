@@ -6,7 +6,7 @@ fi
 
 alias bad_apple='(d=${XDG_CACHE_HOME:-$HOME/.cache}/bad-apple-terminal; [[ -d $d ]] || { git clone -q https://github.com/xarxaxdev/Bad-Apple-Terminal "$d" && git -C "$d" checkout -q 8c037c1; } && cd "$d" && { [[ -f data.txt ]] || { npm ci --ignore-scripts && npm run extract && npm run build; }; } && node index)'
 
-alias bad_apple_2='command -v tplay >/dev/null || cargo install --locked --git https://github.com/xarxaxdev/tplay; f=${XDG_CACHE_HOME:-$HOME/.cache}/bad_apple.mp4; [[ -f $f ]] || yt-dlp -f "b[ext=mp4]/b" -o "$f" https://www.youtube.com/watch?v=FtutLA63Cp8; tplay "$f"'
+alias bad_apple='command -v tplay >/dev/null || cargo install --locked --git https://github.com/xarxaxdev/tplay; f=${XDG_CACHE_HOME:-$HOME/.cache}/bad_apple.mp4; [[ -f $f ]] || yt-dlp -f "b[ext=mp4]/b" -o "$f" https://www.youtube.com/watch?v=FtutLA63Cp8; tplay "$f"'
 
 pull_key() {
   local url=https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/ssh/.ssh/id_ed25519.pub k

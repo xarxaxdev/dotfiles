@@ -148,8 +148,9 @@ setup_kde_shortcuts() {
   command -v kwriteconfig6 >/dev/null || return 0
   local apps=$HOME/.local/share/applications name key cmd
   mkdir -p "$apps"
-  # free Ctrl+Alt+T from Konsole
+  # free Ctrl+Alt+T from Konsole and Ctrl+Esc from System Monitor
   kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.konsole.desktop --key _launch none
+  kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.plasma-systemmonitor.desktop --key _launch none
   while IFS='|' read -r name key cmd; do
     printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nNoDisplay=true\nX-KDE-GlobalAccel-CommandShortcut=true\n' \
       "$name" "$cmd" > "$apps/net.local.$name.desktop"
@@ -161,7 +162,12 @@ nmdmenu|Ctrl+Alt+N|networkmanager_dmenu -i
 emoji|Ctrl+Alt+J|dmenu-emoji
 omnifind|Ctrl+Alt+F|omnifind
 screencap|Print|screencap
+j4|Ctrl+Esc|sh -c 'j4-dmenu-desktop --dmenu=bemenu --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log'
 EOF
+
+  # Super alone -> j4 (instead of the start menu)
+  kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta \
+    "org.kde.kglobalaccel,/component/net_local_j4_desktop,org.kde.kglobalaccel.Component,invokeShortcut,_launch"
 
   # KWin actions: same desktop navigation as awesome
   local kw=(--file kglobalshortcutsrc --group kwin)
@@ -169,9 +175,7 @@ EOF
   kwriteconfig6 "${kw[@]}" --key "Switch One Desktop to the Right" "Ctrl+Alt+Right,Meta+Ctrl+Right,Switch One Desktop to the Right"
   kwriteconfig6 "${kw[@]}" --key "Window One Desktop to the Left"  "Ctrl+Shift+Alt+Left,Meta+Ctrl+Shift+Left,Window One Desktop to the Left"
   kwriteconfig6 "${kw[@]}" --key "Window One Desktop to the Right" "Ctrl+Shift+Alt+Right,Meta+Ctrl+Shift+Right,Window One Desktop to the Right"
-
 }
-
 
 main() {
   local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles

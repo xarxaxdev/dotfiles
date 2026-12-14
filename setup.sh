@@ -120,6 +120,11 @@ setup_pinetab2() {
   #    (somewm doesn't rotate touch input itself)
   printf '%s\n' 'ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="Goodix Capacitive TouchScreen", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 1 0 -1 0 1"' \
     | sudo tee /etc/udev/rules.d/99-pinetab-touch.rules >/dev/null
+  # Plasma rotates touch itself; undo the udev matrix there (identity), or it rotates twice
+  if command -v kwriteconfig6 >/dev/null; then
+    kwriteconfig6 --file kcminputrc --group Libinput --group 1046 --group 911 \
+      --group "Goodix Capacitive TouchScreen" --key CalibrationMatrix "1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1"
+  fi
 
   # 5. X11 sessions (SDDM greeter, awesome) rotate the panel via Xorg; Wayland via rc.lua/kanshi
   sudo mkdir -p /etc/X11/xorg.conf.d

@@ -16,7 +16,7 @@ export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
 export PASSAGE_DIR="$XDG_DATA_HOME/passage/store"
 export PASSAGE_IDENTITIES_FILE="$XDG_DATA_HOME/passage/identities"
 export PKG_BACKUP_PATH="$XDG_DATA_HOME/pkg_backup"
-
+export PATH="$HOME/.cargo/bin:$PATH"
 
 # Keyboard layouts for wlroots Wayland compositors (somewm, sway); X11 uses ~/.xprofile
 export XKB_DEFAULT_LAYOUT="us,de,es"

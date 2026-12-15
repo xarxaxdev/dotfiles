@@ -10,6 +10,11 @@ beautiful.border_width  = 6
 beautiful.border_focus  = "#ff0000"
 beautiful.border_normal = "#777777"
 
+beautiful.taglist_bg_occupied = "#444444"
+beautiful.taglist_fg_occupied = "#ffffff"
+beautiful.taglist_fg_empty    = "#777777"
+
+
 beautiful.notification_font      = "Hasklug Mono Book, Bold 12"
 beautiful.notification_icon_size = 24
 beautiful.notification_width     = 300

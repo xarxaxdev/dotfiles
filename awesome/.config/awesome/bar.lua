@@ -101,3 +101,20 @@ end)
 gears.timer { timeout = 2, single_shot = true, autostart = true,
               callback = function() for s in screen do set_wallpaper(s) end end }
 
+
+-- somewm mirroring: overlapping screens; only the first shows its bar and holds windows
+local function first_of(s)
+    for o in screen do
+        if o.index < s.index and o.geometry.x == s.geometry.x and o.geometry.y == s.geometry.y then return o end
+    end
+end
+local function update_bars()
+    for s in screen do if s.mywibox then s.mywibox.visible = not first_of(s) end end
+end
+update_bars()
+screen.connect_signal("list", update_bars)
+screen.connect_signal("property::geometry", update_bars)
+client.connect_signal("manage", function(c)
+    local first = first_of(c.screen)
+    if first then c:move_to_screen(first) end
+end)

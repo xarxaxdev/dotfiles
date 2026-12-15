@@ -56,11 +56,6 @@ screen.connect_signal("property::geometry", set_wallpaper)
 awful.screen.connect_for_each_screen(function(s)
     -- somewm: mirrored outputs (kanshi, same position) appear as overlapping screens;
     -- only set up the first one, the duplicate stays empty and invisible underneath
-    for o in screen do
-        if o ~= s and o.index < s.index and o.geometry.x == s.geometry.x and o.geometry.y == s.geometry.y then
-            return
-        end
-    end
 
     set_wallpaper(s)
 

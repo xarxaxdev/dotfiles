@@ -75,3 +75,16 @@ end)
 
 client.connect_signal("focus",   function(c) c.border_color = beautiful.border_focus  end)
 client.connect_signal("unfocus", function(c) c.border_color = beautiful.border_normal end)
+
+
+
+-- mirrored (overlapping) screens: keep the same tag selected on both
+tag.connect_signal("property::selected", function(t)
+    if not t.selected then return end
+    for o in screen do
+        if o ~= t.screen and o.geometry.x == t.screen.geometry.x and o.geometry.y == t.screen.geometry.y then
+            local ot = o.tags[t.index]
+            if ot and not ot.selected then ot:view_only() end
+        end
+    end
+end)

@@ -19,7 +19,7 @@ if not os.getenv("WAYLAND_DISPLAY") then
     run("pgrep -x xcape   || xcape -e 'Super_L=Control_L|Escape'")
 else
     -- Wayland (somewm): screen profiles via kanshi (autorandr counterpart)
-    run("pgrep -x kanshi || kanshi")
+    run("pgrep -x kanshi >/dev/null && kanshictl reload || kanshi")
 end
 
 

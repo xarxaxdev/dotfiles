@@ -114,6 +114,11 @@ end
 update_bars()
 screen.connect_signal("list", update_bars)
 screen.connect_signal("property::geometry", update_bars)
+if os.getenv("WAYLAND_DISPLAY") then
+    -- somewm places new outputs side by side after kanshi applied the profile; reapply it
+    screen.connect_signal("added", function() awful.spawn("kanshictl reload") end)
+end
+
 client.connect_signal("manage", function(c)
     local first = first_of(c.screen)
     if first then c:move_to_screen(first) end

@@ -9,6 +9,7 @@ local modkey = vars.modkey
 
 local clientbuttons = gears.table.join(
     awful.button({ }, 1, function(c)
+        awful.spawn("pkill -x bemenu")   -- Wayland: click outside closes an open menu (somewm doesn't keep its focus)
         c:emit_signal("request::activate", "mouse_click", { raise = true })
     end),
     awful.button({ modkey }, 1, function(c)

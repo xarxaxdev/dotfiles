@@ -20,6 +20,9 @@ M.awesomemenu = {
 
 M.mainmenu = awful.menu({
     items = {
+        { "j4-dmenu", function()
+        awful.spawn.with_shell("j4-dmenu-desktop --dmenu=bemenu --display-binary --usage-log=${XDG_CACHE_HOME:-$HOME/.cache}/j4-dmenu-desktop-usage.log")
+    end },
         { "awesome", M.awesomemenu, beautiful.awesome_icon },
         { "open terminal", vars.terminal },
     },

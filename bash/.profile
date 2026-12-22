@@ -12,6 +12,7 @@ export XDG_DATA_HOME="${HOME}/.local/share"
 export XDG_STATE_HOME="${HOME}/.local/state"
 
 export EDITOR="vim"
+export BROWSER="chromium"
 export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
 export PASSAGE_DIR="$XDG_DATA_HOME/passage/store"
 export PASSAGE_IDENTITIES_FILE="$XDG_DATA_HOME/passage/identities"

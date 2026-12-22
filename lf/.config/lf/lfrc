@@ -36,6 +36,7 @@ cmd open ${{
         text/*) vim "$f";;    
         */txt) vim "$f";;    
         */json) fx "$f";;
+        */csv|tsv) visidata "$f";;
         #image/vnd.djvu|application/pdf|application/postscript) zathura $fx  ;;
         */pdf) tdf "$f" 2> /dev/null ;;
 	    */mp3) mpv --vo=kitty --vo-kitty-use-shm=yes "$f"  ;;

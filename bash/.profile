@@ -15,9 +15,10 @@ export EDITOR="vim"
 export BROWSER="chromium"
 # clanker setup
 export LLM_BACKEND="ollama"
-export LLM_CONTEXT=16384
+export LLM_CONTEXT=65536
 export LLM_KV_CACHE=q8_0
 export LLM_CODING_MODEL="qwen3.5:9b"
+export LLM_GENERAL_MODEL="qwen4:35b-a3b"
 
 export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
 export PASSAGE_DIR="$XDG_DATA_HOME/passage/store"

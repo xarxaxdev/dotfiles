@@ -2,7 +2,7 @@ alias cp="cp -i"                          # confirm before overwriting something
 alias df='df -h'                          # human-readable sizes
 alias free='free -m'                      # show sizes in MB
 alias more=less
-alias src="source ~/.bashrc"
+alias src="source ~/.bashrc; source ~/.profile"
 alias vimcleanswp='rm -f -- "$XDG_CACHE_HOME"/vim/swap/*'
 alias nmap="nmap --stats-every 1s"
 

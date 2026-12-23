@@ -14,6 +14,7 @@ skip_boot_fsck() {
   command -v update-grub >/dev/null && update-grub
 }
 
+ask_yn() { local a; read -rp "$1 [y/N] " a < /dev/tty; [[ $a == [yY]* ]]; }
 if ask_yn "skip filesystem checks at boot (homelab with big USB disks)?"; then skip_boot_fsck; fi
 
 main() {

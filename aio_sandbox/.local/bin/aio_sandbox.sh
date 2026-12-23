@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# aio.sh            shell in the sandbox, with $PWD mounted at /workspace
-# aio.sh CMD...     run CMD in it (TTY only when there is one, so pipes work)
-# aio.sh url|stop   print the web UI URL | remove the sandbox
-# aio.sh update     pull the newest image; stop and start a sandbox to use it
+# aio_sandbox.sh            shell in the sandbox, with $PWD mounted at /workspace
+# aio_sandbox.sh CMD...     run CMD in it (TTY only when there is one, so pipes work)
+# aio_sandbox.sh url|stop   print the web UI URL | remove the sandbox
+# aio_sandbox.sh update     pull the newest image; stop and start a sandbox to use it
 #
 # LLM_BACKEND       ollama (default), llama-server or vllm; started if needed, stopped with the last sandbox
-# LLM_CODING_MODEL  model to use, also passed as OPENAI_MODEL
+# LLM_CODING_MODEL  model to use; OpenCode gets it when the sandbox is created
 #                   ollama: any ollama name; llama-server: hf.co/USER/REPO:QUANT; vllm: USER/REPO
 # LLM_CONTEXT       context length in tokens
 # LLM_KV_CACHE      KV cache type, e.g. q8_0 (not vllm)
@@ -28,7 +28,7 @@ esac
 pidfile=${XDG_RUNTIME_DIR:-/tmp}/aio-$backend.pid
 log=${pidfile%.pid}.log
 
-url() { echo "http://$(podman port "$name" 8080/tcp)"; }
+url() { local addr; addr=$(podman port "$name" 8080/tcp); echo "http://localhost:${addr##*:}"; }
 
 llm_up() { curl -sfo /dev/null "http://127.0.0.1:$llm_port/$health"; }
 
@@ -75,7 +75,9 @@ if ! podman container exists "$name"; then
     --security-opt seccomp=unconfined --shm-size 2g --memory "$mem" \
     --userns "keep-id:uid=$uid,gid=$uid" --user 0 \
     --network "pasta:-T,$llm_port" -e "OLLAMA_HOST=http://127.0.0.1:$llm_port" \
-    -e "OPENAI_BASE_URL=http://127.0.0.1:$llm_port/v1" -e OPENAI_API_KEY=ollama \
+    -e "LLM_BASE_URL=http://127.0.0.1:$llm_port/v1" \
+    ${LLM_CODING_MODEL:+-e "OPENCODE_PROVIDER=$backend" -e "OPENCODE_MODEL=$LLM_CODING_MODEL"
+      -e "OPENCODE_BASE_URL=http://127.0.0.1:$llm_port/v1" -e OPENCODE_API_KEY=unused} \
     -p 127.0.0.1::8080 -e SANDBOX_API_KEY \
     -e WORKSPACE=/workspace -v "$PWD:/workspace" \
     "$image" >/dev/null
@@ -87,8 +89,9 @@ until curl -sfo /dev/null -H "X-AIO-API-Key: ${SANDBOX_API_KEY-}" "$(url)/v1/doc
 done
 
 [[ ${1-} == url ]] && { url; exit; }
+echo "web UI: $(url)" >&2
 
 tty=(-i)
 [[ -t 0 && -t 1 ]] && tty=(-it)
-exec podman exec "${tty[@]}" ${LLM_CODING_MODEL:+-e "LLM_CODING_MODEL=$LLM_CODING_MODEL" -e "OPENAI_MODEL=$LLM_CODING_MODEL"} \
+exec podman exec "${tty[@]}" ${LLM_CODING_MODEL:+-e "LLM_CODING_MODEL=$LLM_CODING_MODEL"} \
   -u gem -w /workspace "$name" "${@:-bash}"

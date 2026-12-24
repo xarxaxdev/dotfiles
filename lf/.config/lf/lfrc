@@ -134,5 +134,5 @@ map gb cd ~/bash_imports
 map gt cd ~/.local/share/Trash/files
 map gw cd ~/Downloads/amazigh_thesis
 map gl cd ~/work/logs
-map gp cd ~/personal_projects
+map gp cd ~/Projects
 map gm cd ~/Music

@@ -141,6 +141,9 @@ setup_nitro() {
   sudo cp "$f" "$f.bak"
   sudo sed -E -i "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $arg\"/" "$f"
   sudo grub-mkconfig -o /boot/grub/grub.cfg
+  sudo pacman -S --needed --noconfirm ollama-cuda nftables socat containerd nerdctl cni-plugins
+  yay -S --needed --noconfirm kata-all-bin
+  sudo ln -sf /opt/kata/runtime-rs/bin/containerd-shim-kata-v2 /usr/local/bin/
 }
 
 # KDE Plasma: same cross-desktop shortcuts as awesome (custom command shortcuts)

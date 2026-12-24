@@ -121,6 +121,9 @@ local globalkeys = gears.table.join(
     awful.key({ "Mod1", "Control" }, "q",  function() awesome.quit() end ),
     -- Screencap region
     awful.key({}, "Print", function() awful.spawn("screencap") end),
+    -- Screencap region with a qr to get the totp link
+    awful.key({ "Shift" }, "Print", function() awful.spawn("qr") end,
+              {description = "read QR code", group = "launcher"}),
     -- Launcher on Super alone (look at autostart/xcape to see why this key combo)
     awful.key({ "Control" }, "Escape", function()
         awful.spawn.with_shell(

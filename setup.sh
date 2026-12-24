@@ -182,17 +182,17 @@ main() {
   if command -v apt-get >/dev/null; then
     vim_pkg=vim oath_pkg=oathtool xrandr_pkg=x11-xserver-utils xinput_pkg=xinput 
      fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg= notify_pkg=libnotify-bin 
-    bemenu_pkgs=bemenu 
+    bemenu_pkgs=bemenu  zbar_pkg=zbar-tools
   else
     vim_pkg=gvim oath_pkg=oath-toolkit xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput
     fd_pkg=fd pactl_pkg=libpulse bt_pkg=bluetui notify_pkg=libnotify
-    bemenu_pkgs="bemenu bemenu-x11 bemenu-wayland"
+    bemenu_pkgs="bemenu bemenu-x11 bemenu-wayland" zbar_pkg=zbar
   fi
   install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
     "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
     awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
     $notify_pkg gammastep $bemenu_pkgs wl-clipboard xbindkeys grim slurp wtype kanshi wlr-randr \
-    visidata podman podman-compose
+    visidata podman podman-compose zbar
 
   # ddcutil setup
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null

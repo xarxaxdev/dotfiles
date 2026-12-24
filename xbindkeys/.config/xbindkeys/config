@@ -26,3 +26,9 @@
 
 "xdotool key --clearmodifiers Page_Up"
 	Control+Mod2 + Up + Release
+
+"screencap"
+	Print
+
+"qr"
+	shift + Print

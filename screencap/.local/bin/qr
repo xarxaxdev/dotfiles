@@ -1,0 +1,13 @@
+#!/bin/sh
+# qr: select a QR code on screen, copy its text to the clipboard (X11: maim, Wayland: grim + slurp)
+if [ -n "$WAYLAND_DISPLAY" ]; then
+  shot() { grim -g "$(slurp)" -; }
+  copy() { wl-copy; }
+else
+  shot() { maim -s; }
+  copy() { xclip -selection clipboard; }
+fi
+text=$(shot | zbarimg -q --raw -Stest-inverted png:-)
+[ -n "$text" ] || { notify-send "QR" "no code found"; exit 1; }
+printf %s "$text" | copy
+notify-send "QR" "copied to clipboard"

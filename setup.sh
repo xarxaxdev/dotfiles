@@ -221,7 +221,7 @@ main() {
   for f in .bashrc .bash_profile .profile .bash_logout; do
       [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
   done
-  stow --no-folding -t "$HOME" */
+  stow --no-folding --ignore='coc\.nvim/(node_modules|build)' -t "$HOME" */
 
   enable_timers
 

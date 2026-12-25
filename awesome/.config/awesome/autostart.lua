@@ -4,6 +4,7 @@ local function run(cmd)
     awful.spawn.with_shell(cmd)
 end
 
+awful.spawn.with_shell("pgrep -x voxtype || voxtype daemon")
 
 -- X11 only (awesome); somewm/Wayland skips this: these tools need an X server
 if not os.getenv("WAYLAND_DISPLAY") then

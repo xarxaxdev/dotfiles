@@ -1,0 +1,6 @@
+[hotkey]
+enabled = false
+
+[whisper]
+model = "small"
+language = "auto"

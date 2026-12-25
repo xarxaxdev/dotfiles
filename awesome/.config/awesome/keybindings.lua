@@ -61,6 +61,12 @@ end
 
 -- {{{ Key bindings
 local globalkeys = gears.table.join(
+    -- Voice dictation
+    awful.key({ "Control", "Mod1" }, "d", function() awful.spawn("voxtype record toggle") end,
+              { description = "dictate", group = "launcher" }),
+    -- opencode screenshot sending
+    awful.key({ "Control" }, "Print", function() awful.spawn(os.getenv("HOME") .. "/.local/bin/aio_sandbox.sh shot") end,
+              { description = "screenshot for OpenCode", group = "launcher" }),
     -- Cross-desktop launchers (mirrored in xbindkeys for other X11 desktops, and in KDE via setup.sh: setup_kde_shortcuts)
     awful.key({ "Control", "Mod1" }, "t",      function() awful.spawn("kitty --start-as=maximized") end,
               {description = "terminal", group = "launcher"}),

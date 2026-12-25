@@ -87,7 +87,6 @@ awful.screen.connect_for_each_screen(function(s)
         { -- right
             layout = wibox.layout.fixed.horizontal,
             sep(), widgets.keyboard,
-            sep(), widgets.battery,
             sep(), widgets.cpu,
             sep(), widgets.gpu,
             sep(), widgets.temps,

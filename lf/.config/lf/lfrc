@@ -21,7 +21,7 @@ cmd open ${{
 
     # filename-based overrides
     case "$(basename "$f")" in
-        *.sh|*.bash|*.py|*.lua|*.tmp)
+        *.sh|*.bash|*.py|*.lua|*.tmp|*.env)
           vim "$f"
           exit
           ;;

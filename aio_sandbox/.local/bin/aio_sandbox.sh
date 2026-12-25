@@ -2,6 +2,7 @@
 # aio_sandbox.sh            open the web UI in your browser; $PWD is /workspace
 # aio_sandbox.sh CMD...     run CMD in it, e.g. bash (TTY only when there is one, so pipes work)
 # aio_sandbox.sh url|stop   print the web UI URL | remove the sandbox
+# aio_sandbox.sh shot       select a screen area, then paste (Ctrl+Shift+V) in OpenCode to attach it
 # aio_sandbox.sh update     pull the newest image; stop and start a sandbox to use it
 #
 # LLM_BACKEND       ollama (default), llama-server or vllm; started if needed, stopped with the last sandbox
@@ -13,8 +14,10 @@
 # AIO_VM            1 or 0 answers the "hardened security" question (Kata VM, uses sudo) in advance
 # AIO_CPUS          CPUs for the VM
 # AIO_LAN=1         allow the local network; by default it is blocked and any attempt kills the sandbox
+# voxtype           if installed, runs alongside the sandbox for local dictation
 # AGENTS.md         next to this script: rules for OpenCode in every project (optional)
 set -euo pipefail
+[[ ${1-} == down ]] && set -- stop
 
 image=${AIO_IMAGE:-ghcr.io/agent-infra/sandbox:latest}
 uid=${AIO_UID:-1000} # uid of "gem" in the image, mapped to your host user
@@ -25,6 +28,19 @@ name=aio-$(printf %s "$PWD" | cksum | cut -d' ' -f1) # one sandbox per directory
 
 run=${XDG_RUNTIME_DIR:-/tmp}
 state=${XDG_STATE_HOME:-$HOME/.local/state}
+
+shots=$run/aio-shots # every sandbox sees it as /shots, read-only
+mkdir -p "$shots"
+
+if [[ ${1-} == shot ]]; then
+  file=$(date +%H%M%S).png
+  if [[ ${WAYLAND_DISPLAY-} ]]; then
+    area=$(slurp) && grim -g "$area" "$shots/$file" && wl-copy "/shots/$file"
+  else
+    maim -s "$shots/$file" && printf %s "/shots/$file" | xclip -selection clipboard
+  fi
+  exit
+fi
 
 ask_yn() { local a; read -rp "$1 [y/N] " a; [[ $a == [yY]* ]]; }
 
@@ -159,9 +175,13 @@ if [[ ${1-} == stop ]]; then
     sudo systemctl stop containerd
     pkill -f "^socat TCP-LISTEN:$llm_port" || true
   fi
-  if [[ -f $pidfile && -z $(podman ps -q --filter name=^aio-) ]] && ! pgrep -f "^socat TCP-LISTEN:$llm_port" >/dev/null; then
-    pkill -s "$(<"$pidfile")" || true # the server and its workers
-    rm "$pidfile"
+  if [[ -z $(podman ps -q --filter name=^aio-) ]] && ! pgrep -f "^socat TCP-LISTEN:$llm_port" >/dev/null; then
+    for f in "$pidfile" "$run/aio-voxtype.pid"; do
+      [[ -f $f ]] || continue
+      pkill -s "$(<"$f")" || true # the program and its workers
+      rm "$f"
+    done
+    rm -f "$shots"/*.png
   fi
   exit
 fi
@@ -183,12 +203,14 @@ echo "sandbox $name${vm:+ (Kata VM)}: $PWD (and everything under it) -> /workspa
 
 if ! running; then
   model=${LLM_GENERAL_MODEL:?is not set, export it first}
-  mount=(); [[ -f $rules ]] && mount=(-v "$rules:/etc/aio/AGENTS.md:ro")
+  mount=(-v "$shots:/shots:ro"); [[ -f $rules ]] && mount+=(-v "$rules:/etc/aio/AGENTS.md:ro")
   limit=${LLM_CONTEXT:+'"limit":{"context":'$LLM_CONTEXT',"output":'$((LLM_CONTEXT / 4))'}'} # so OpenCode compacts in time
   llm_host=127.0.0.1
   [[ $vm ]] && llm_host=$(engine network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+  vision='"attachment":true,"modalities":{"input":["text","image"],"output":["text"]}'
+  if [[ $backend == ollama ]] && ! curl -s "http://127.0.0.1:$llm_port/api/show" -d '{"model":"'"$model"'"}' | grep -q '"vision"'; then vision=; fi
   opencode='{"model":"'$backend/$model'","autoupdate":false,"instructions":["/etc/aio/AGENTS.md"],"enabled_providers":["'$backend'"],"provider":{"'$backend'":{
-    "npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://'$llm_host:$llm_port'/v1"},"models":{"'$model'":{'$limit'}}}},
+    "npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://'$llm_host:$llm_port'/v1"},"models":{"'$model'":{'$limit${limit:+${vision:+,}}$vision'}}}},
     "mcp":{"aio":{"type":"remote","url":"http://127.0.0.1:8080/mcp","oauth":false}},
     "tools":{"webfetch":false,"aio_*":false,"aio_browser_*":true}}' # browse in the visible browser only
   if [[ $vm ]]; then
@@ -227,6 +249,11 @@ engine exec -u 0 "$name" sed -i -e 's/active: codeEnabled/active: false/' \
 
 [[ ${1-} == url ]] && { url; exit; }
 echo "web UI: $(url)" >&2
+
+if command -v voxtype >/dev/null && ! pgrep -x voxtype >/dev/null; then
+  setsid voxtype daemon >"$run/aio-voxtype.log" 2>&1 </dev/null &
+  echo $! >"$run/aio-voxtype.pid"
+fi
 
 if ((! $#)); then
   setsid xdg-open "$(url)" >/dev/null 2>&1 &

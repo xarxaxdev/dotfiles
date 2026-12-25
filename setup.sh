@@ -142,8 +142,9 @@ setup_nitro() {
   sudo sed -E -i "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $arg\"/" "$f"
   sudo grub-mkconfig -o /boot/grub/grub.cfg
   sudo pacman -S --needed --noconfirm ollama-cuda nftables socat containerd nerdctl cni-plugins
-  yay -S --needed --noconfirm kata-all-bin
+  yay -S --needed --noconfirm kata-all-bin voxtype-bin
   sudo ln -sf /opt/kata/runtime-rs/bin/containerd-shim-kata-v2 /usr/local/bin/
+  voxtype setup --download --model small
 }
 
 # KDE Plasma: same cross-desktop shortcuts as awesome (custom command shortcuts)
@@ -195,7 +196,7 @@ main() {
     "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
     awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
     $notify_pkg gammastep $bemenu_pkgs wl-clipboard xbindkeys grim slurp wtype kanshi wlr-randr \
-    visidata podman podman-compose zbar
+    visidata podman podman-compose "$zbar_pkg"
 
   # ddcutil setup
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null

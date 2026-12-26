@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""See and use the page that is open in the sandbox's browser, with few and short steps.
+page                      what is on the page: numbered fields and buttons
+page fill N=VALUE ...     fill in many fields at once; lists get the closest option, "yes"/"no" for boxes, a path for files
+page click N              press a button or link
+page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure"""
+import base64, json, os, re, socket, struct, sys, time
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
+FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|delete|remove|envia|tramet|paga|compra|elimina|absenden|senden|bezahl|kauf|l[oö]sch", re.I)
+OTHERS = re.compile(r"\b(google|apple|linkedin|facebook|microsoft|github|indeed|xing)\b", re.I)   # logins of other companies
+
+JS = r"""
+window.__page ??= {};
+(P => {
+  P.sq = s => (s || '').replace(/\s+/g, ' ').trim();
+  P.deep = (sel, root = document) => [...root.querySelectorAll('*')].flatMap(e => {
+    let inner = e.shadowRoot; if (e.tagName === 'IFRAME') try { inner = e.contentDocument } catch {}
+    return [...(e.matches(sel) ? [e] : []), ...(inner ? P.deep(sel, inner) : [])]; });
+  P.seen = e => e.getClientRects().length > 0 && e.checkVisibility({checkVisibilityCSS: true}) && e.getBoundingClientRect().right > 0;
+  P.at = e => { e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); let x = r.x + r.width / 2, y = r.y + r.height / 2;
+    for (let w = e.ownerDocument.defaultView; w.frameElement; w = w.parent) { const f = w.frameElement.getBoundingClientRect(); x += f.x; y += f.y; } return [x, y]; };
+  const own = l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea,input,button').forEach(x => x.remove()); return c.textContent; };
+  const by = e => (e?.getAttribute('aria-labelledby') || '').split(' ').map(i => i && e.getRootNode().getElementById?.(i)?.innerText).filter(Boolean).join(' ');
+  P.label = e => { let up = e.parentElement; for (let n = 0; n < 4 && up && !P.sq(up.innerText); n++) up = up.parentElement;
+    return P.sq([...(e.labels || [])].map(own).join(' ')) || P.sq(e.getAttribute('aria-label')) || P.sq(by(e)) || P.sq(e.placeholder) || P.sq(up?.innerText).slice(0, 120) || e.name || e.id || '?'; };
+  const group = e => { const g = e.closest('fieldset,[role=radiogroup],[role=group]'); return P.sq(g?.querySelector('legend')?.innerText) || P.sq(by(g)) || P.sq(g?.getAttribute('aria-label')); };
+  P.on = e => e.checked ?? e.getAttribute('aria-checked') === 'true';
+  P.value = e => { if (e.tagName === 'SELECT') return P.sq(e.selectedOptions[0]?.text); if (e.type === 'file') return [...e.files].map(f => f.name).join(', ');
+    if (e.type === 'password') return e.value && '(filled in)'; if (e.isContentEditable) return P.sq(e.innerText);
+    if (e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA') return P.sq(e.innerText);
+    if (e.value) return P.sq(e.value);
+    let box = e.parentElement; for (let n = 0; n < 4 && box && box.querySelectorAll('input:not([type=hidden])').length < 2; n++, box = box.parentElement) {   // the choice often stands next to the box
+      const c = box.querySelector('[class*=single-value i],[class*=singlevalue i],[class*=multi-value i],[role=listbox] [role=option]'); if (c && P.seen(c)) return P.sq(c.innerText); }
+    return ''; };
+  P.kind = e => { const t = (e.type || '').toLowerCase(), r = e.getAttribute('role');
+    if (e.tagName === 'SELECT') return 'select'; if (t === 'file') return 'file'; if (t === 'checkbox' || r === 'checkbox' || r === 'switch') return 'box'; if (t === 'radio' || r === 'radio') return 'radio';
+    if (e.tagName === 'INPUT' && ['submit', 'button', 'image', 'reset'].includes(t)) return 'button';
+    if (r === 'combobox' || e.getAttribute('aria-haspopup') === 'listbox' || ['list', 'both'].includes(e.getAttribute('aria-autocomplete'))) return 'list';
+    if (e.matches('input,textarea') || e.isContentEditable) return 'text'; return e.tagName === 'A' ? 'link' : 'button'; };
+  P.scan = () => { P.items = [];
+    for (const e of P.deep('input:not([type=hidden]),select,textarea,button,a[href],[role=button],[role=link],[role=combobox],[role=checkbox],[role=switch],[role=radio],[contenteditable=true],[contenteditable=""]')) {
+      const kind = P.kind(e); if (e.disabled || e.closest('[role=option],[inert]') || !P.seen(e) && !(kind === 'file' && P.seen(e.parentElement?.parentElement || e)) && !(['box', 'radio'].includes(kind) && e.labels?.[0] && P.seen(e.labels[0]))) continue;
+      const press = kind === 'button' || kind === 'link', q = kind === 'radio' && group(e);
+      const label = press ? P.sq(e.innerText || e.value || e.getAttribute('aria-label') || e.title || e.alt).slice(0, 80) : (q ? q + ' -> ' : '') + P.label(e).slice(0, 200);
+      if (press && (!label || P.items.some(i => i.label === label && i.kind === 'button' && i.e.parentElement === e.parentElement))) continue;
+      P.items.push({e, kind, label, value: press ? '' : ['box', 'radio'].includes(kind) ? (P.on(e) ? 'yes' : 'no') : P.value(e).slice(0, 150), menu: !!e.closest('nav,header,footer'),
+        must: e.required || e.getAttribute('aria-required') === 'true' || /\*\s*$/.test(label), bad: e.getAttribute('aria-invalid') === 'true', options: kind === 'select' ? [...e.options].map(o => P.sq(o.text)) : []});
+    }
+    const count = {}; for (const i of P.items) { const k = i.kind + i.label; i.key = k + (count[k] = (count[k] || 0) + 1); }
+    return P.items.map(({e, ...i}) => i); };
+  P.get = n => { let i = P.items?.[n - 1]; if (!i) return null; if (!i.e.isConnected) { const key = i.key; P.scan(); i = P.items.find(x => x.key === key); } return i?.e; };   // drawn again since
+  P.opts = () => P.deep('[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]').filter(e => P.seen(e) && P.sq(e.innerText) && !P.old?.has(e) && !e.parentElement.closest('[role=option]'));
+  P.state = () => [location.href, document.readyState, document.body?.innerText.length, P.deep('input,select,textarea,button').length].join('|');
+  P.info = () => ({title: document.title, url: location.href, text: P.sq(document.body?.innerText).slice(0, 1500),
+    errors: [...new Set(P.deep('[role=alert],[aria-live=assertive]').filter(P.seen).map(e => P.sq(e.innerText)).filter(Boolean))].slice(0, 8),
+    outside: P.deep('iframe').filter(f => { try { return P.seen(f) && f.getBoundingClientRect().height > 60 && !f.contentDocument } catch { return true } }).map(f => f.src).filter(Boolean)});
+})(window.__page);
+"""
+
+
+class Chrome:
+    """Chrome's own remote control, over a plain WebSocket."""
+    def __init__(self):
+        url = os.getenv("PAGE_CDP")
+        if not url:
+            head = {"X-AIO-API-Key": os.getenv("SANDBOX_API_KEY", "")}
+            url = json.load(urlopen(Request("http://127.0.0.1:8080/v1/browser/info", headers=head), timeout=10))["data"]["cdp_url"]
+        u = urlsplit(url)
+        self.s = socket.create_connection((u.hostname, u.port or 80), timeout=30)
+        self.s.sendall((f"GET {u.path}{'?' + u.query if u.query else ''} HTTP/1.1\r\nHost: {u.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+        self.f = self.s.makefile("rb")
+        status = self.f.readline()
+        while self.f.readline().strip():
+            pass
+        if b" 101 " not in status:
+            sys.exit(f"Chrome refused the connection: {status.decode().strip()}")
+        self.n, self.session = 0, None
+        self.attach()
+
+    def receive(self):
+        data = b""
+        while True:
+            a, b = self.f.read(2)
+            size = b & 127
+            if size > 125:
+                size = struct.unpack(">H" if size == 126 else ">Q", self.f.read(2 if size == 126 else 8))[0]
+            part = self.f.read(size)
+            if a & 15 in (0, 1, 2):
+                data += part
+                if a & 128:
+                    return json.loads(data)
+            elif a & 15 == 8:
+                sys.exit("Chrome closed the connection")
+
+    def send(self, method, **params):
+        self.n += 1
+        data = json.dumps({"id": self.n, "method": method, "params": params} | ({"sessionId": self.session} if self.session else {})).encode()
+        size, mask = len(data), os.urandom(4)
+        head = bytes([129, 128 | size]) if size < 126 else bytes([129, 254]) + struct.pack(">H", size) if size < 65536 else bytes([129, 255]) + struct.pack(">Q", size)
+        key = (mask * (size // 4 + 1))[:size]
+        self.s.sendall(head + mask + (int.from_bytes(data, "big") ^ int.from_bytes(key, "big")).to_bytes(size, "big"))
+        return self.n
+
+    def __call__(self, method, **params):
+        n = self.send(method, **params)
+        while True:
+            r = self.receive()
+            if r.get("method") == "Page.javascriptDialogOpening":   # "Are you sure?" is never answered with yes here
+                print("the page asked:", r["params"]["message"][:200], "(answered no)")
+                self.send("Page.handleJavaScriptDialog", accept=False)
+            if r.get("id") == n:
+                if "error" in r:
+                    raise RuntimeError(r["error"]["message"])
+                return r["result"]
+
+    def attach(self):
+        """Use the tab that is visible."""
+        self.session = None
+        for t in [t for t in self("Target.getTargets")["targetInfos"] if t["type"] == "page" and not t["url"].startswith("devtools")]:
+            self.session = None
+            self.session = self("Target.attachToTarget", targetId=t["targetId"], flatten=True)["sessionId"]
+            self("Page.enable")
+            if self("Runtime.evaluate", expression="document.visibilityState", returnByValue=True)["result"].get("value") == "visible":
+                return
+
+    def js(self, code, value=True):
+        r = self("Runtime.evaluate", expression=JS + "(P => " + code + ")(window.__page)", returnByValue=value)
+        if "exceptionDetails" in r:
+            raise RuntimeError(r["exceptionDetails"].get("exception", {}).get("description", "error")[:200])
+        return r["result"].get("value") if value else r["result"].get("objectId")
+
+    def click(self, element):
+        at = self.js(f"(e => e && P.at(e))({element})")
+        if not at:
+            return False
+        for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+            self("Input.dispatchMouseEvent", type=kind, x=at[0], y=at[1], button="none" if kind == "mouseMoved" else "left", clickCount=int(kind != "mouseMoved"))
+        return True
+
+    def key(self, name):
+        code = {"Enter": 13, "Tab": 9}[name]
+        for kind in ("keyDown", "keyUp"):
+            self("Input.dispatchKeyEvent", type=kind, key=name, code=name, windowsVirtualKeyCode=code, **({"text": "\r"} if name == "Enter" and kind == "keyDown" else {}))
+
+    def settle(self, most=8):
+        """Wait until the page stops changing."""
+        time.sleep(0.4)
+        last, end = None, time.time() + most
+        while time.time() < end:
+            try:
+                now = self.js("P.state()")
+            except RuntimeError:   # between two pages
+                now = None
+            if now and now == last and "|complete|" in now:
+                break
+            last = now
+            time.sleep(0.4)
+        self.attach()
+
+
+def jev(question, options, **state):
+    """The option Jev is sure about, as (index, its probability), or (None, the best one)."""
+    if not JEV or not MODEL or not options:
+        return None, 0
+    names = {f"b{n}": o for n, o in enumerate(options[:25])}
+    ask = {"model": MODEL, "state": state, "questions": {"a": {"type": "choice", "instructions": question, "criteria": names | {"none": "None of them"}}}}
+    try:
+        a = json.load(urlopen(Request(JEV + "/v1/systemone", json.dumps(ask).encode(), {"Content-Type": "application/json"}), timeout=60))["answers"]["a"]
+    except OSError as e:
+        print("Jev does not answer:", e)
+        return None, 0
+    ranked = sorted(((p, k) for k, p in a["probabilities"].items() if k != "none"), reverse=True)
+    sure = a["choice"] == ranked[0][1] and ranked[0][0] >= 0.7 and (len(ranked) < 2 or ranked[1][0] < 0.1)
+    return (int(ranked[0][1][1:]) if sure else None), ranked[0][0]
+
+
+def match(want, options, label):
+    """Which option means this? Equal text first, Jev for the rest."""
+    low = [o.casefold() for o in options]
+    if want.casefold() in low:
+        return low.index(want.casefold())
+    words = set(re.findall(r"\w+", want.casefold()))
+    near = sorted(range(len(options)), key=lambda n: -len(words & set(re.findall(r"\w+", low[n]))))[:25]
+    n, _ = jev(f"Which option means the same as: {want}", [options[i] for i in near], field=label, answer=want)
+    return None if n is None else near[n]
+
+
+def choose(c, n, want, label, typed):
+    """Pick from a list that opens; some only search after Enter."""
+    opts = lambda: c.js("P.opts().map(e => P.sq(e.innerText))")
+    c.js("{ P.old = new Set(); P.old = new Set(P.opts()); }")
+    c.click(f"P.get({n})")
+    time.sleep(0.5)
+    found = opts()
+    pick = match(want, found, label) if want.casefold() in [o.casefold() for o in found] else None
+    if pick is None and (typed or c.js("!!document.activeElement?.matches('input')")):
+        c.js("document.activeElement?.select?.()")
+        c("Input.insertText", text=want)
+        time.sleep(0.8)
+        found = opts()
+        if not found or want.casefold() not in [o.casefold() for o in found]:
+            c.key("Enter")
+            c.settle(4)
+            found = opts() or found
+    if pick is None and not typed:
+        time.sleep(0.5)
+        found = opts() or found
+    pick = match(want, found, label) if pick is None else pick
+    if pick is None:
+        c.key("Tab")
+        return "no sure match, the list has: " + ("; ".join(found[:30]) or "nothing")
+    text = found[pick]
+    c.click(f"P.opts().find(e => P.sq(e.innerText) === {json.dumps(text)})")
+    time.sleep(0.5)
+    return ""
+
+
+def fill(c, n, want):
+    item = c.js(f"(i => i && ({{kind: P.kind(P.get({n})), label: i.label, typed: i.e.matches('input'), options: i.options, on: P.on(i.e), key: i.key}}))(P.items?.[{n} - 1])")
+    if not item:
+        return f"{n}: there is no such number, run page again"
+    kind, label, problem = item["kind"], item["label"], ""
+    if kind == "file":
+        if not os.path.isfile(want):
+            return f"{n}: there is no file {want}"
+        c("DOM.setFileInputFiles", files=[os.path.abspath(want)], objectId=c.js(f"P.get({n})", value=False))
+        c.settle()
+    elif kind in ("box", "radio"):
+        yes = kind == "radio" or want.casefold() not in ("no", "false", "off", "0")
+        if item["on"] != yes:
+            c.click(f"(e => e.labels?.[0] && !P.seen(e) ? e.labels[0] : e)(P.get({n}))")
+            time.sleep(0.3)
+            if c.js(f"P.on(P.get({n}))") != yes:
+                c.js(f"P.get({n}).click()")
+        now = c.js(f"P.on(P.get({n}))")
+        return f"{n} {label[:60]}: {'yes' if now else 'no'}" + ("" if now == yes else "   <- DID NOT WORK")
+    elif kind == "select":
+        o = match(want, item["options"], label)
+        if o is None:
+            problem = "no sure match, the list has: " + "; ".join(item["options"][:30])
+        else:
+            c.js(f"(e => {{ e.selectedIndex = {o}; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {{bubbles: true}})); }})(P.get({n}))")
+    elif kind == "list":
+        problem = choose(c, n, want, label, item["typed"])
+    elif kind == "text":
+        c.click(f"P.get({n})")
+        c.js(f"(e => {{ e.focus(); e.select ? e.select() : getSelection().selectAllChildren(e); }})(P.get({n}))")
+        c("Input.insertText", text=want) if want else c.js("document.execCommand('delete')")
+        c.key("Tab")
+        time.sleep(0.2)
+    else:
+        return f"{n} {label[:60]} is a {kind}: use page click {n}"
+    value = c.js(f"(e => e ? P.value(e) : '')(P.get({n}))")
+    if kind == "text" and want and not value:   # it threw the text away: a search box after all
+        problem = choose(c, n, want, label, True)
+        value = c.js(f"(e => e ? P.value(e) : '')(P.get({n}))")
+    return f"{n} {label[:60]}: {value or '(empty)'}" + (f"   <- {problem}" if problem else "")
+
+
+def look(c, show=True):
+    items, info = c.js("P.scan()"), c.js("P.info()")
+    info["bot"] = bool(len(info["text"]) < 1500 and re.search(r"verify (that )?you('| a)re (a )?human|not a robot|just a moment|unusual traffic", info["title"] + info["text"], re.I))
+    if show:
+        print(f"{info['title']}\n{info['url']}")
+        if info["bot"]:
+            print("THIS IS A BOT CHECK: stop here")
+        for e in info["errors"]:
+            print("the page says:", e[:300])
+        fields = [(n, i) for n, i in enumerate(items, 1) if i["kind"] not in ("button", "link")]
+        for n, i in fields:
+            print(f"{n} [{i['kind']}] {i['label']}{' (required)' if i['must'] else ''}: {i['value'] or '(empty)'}{'   <- the page marks this as wrong' if i['bad'] else ''}")
+            if 0 < len(i["options"]) <= 12:
+                print("     options:", "; ".join(i["options"]))
+        press = [(n, i) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link")]
+        press = [x for x in press if not x[1]["menu"]][:60] + [x for x in press if x[1]["menu"]][:15]
+        print(" | ".join(f"{n} [{i['kind']}] {i['label']}" for n, i in press))
+        for o in info["outside"]:
+            print("not shown, embedded from another site:", o[:120])
+    return items, info
+
+
+def goal(c, want):
+    done = []
+    for _ in range(10):
+        items, info = look(c, show=False)
+        if info["bot"]:
+            break
+        if any(i["kind"] in ("text", "list", "select", "file") and not i["value"] and not i["menu"] and not re.search("search|buscar|cerca|suche", i["label"], re.I) for i in items):
+            print("there are fields to fill in")
+            break
+        options = [(n, i["label"]) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and not FINAL.search(i["label"]) and not OTHERS.search(i["label"])
+                   and (info["url"], i["label"]) not in done]
+        options.sort(key=lambda o: items[o[0] - 1]["menu"])
+        o, p = jev("Which button or link leads on towards the goal?", [label for _, label in options], goal=want, page=info["title"], text=info["text"][:800])
+        if o is None:
+            before = c.js("P.state()")   # maybe the next page is still coming
+            time.sleep(3)
+            c.settle()
+            if c.js("P.state()") != before:
+                continue
+            print(f"not sure ({p:.0%})")
+            break
+        n, label = options[o]
+        print(f"clicking {label!r} ({p:.0%})")
+        done.append((info["url"], label))
+        c.click(f"P.get({n})")
+        c.settle()
+    look(c)
+
+
+def main():
+    what, args = (sys.argv[1] if len(sys.argv) > 1 else "look"), sys.argv[2:]
+    if what in ("-h", "--help") or what not in ("look", "fill", "click", "goal") or what != "look" and not args:
+        sys.exit(__doc__)
+    c = Chrome()
+    if what == "fill":
+        for a in args:
+            n, _, value = a.partition("=")
+            print(fill(c, int(n), value) if n.isdigit() else f"{a}: write it like 3=text")
+        for e in c.js("P.info()")["errors"]:
+            print("the page says:", e[:300])
+    elif what == "click":
+        if not args[0].isdigit() or not c.click(f"P.get({args[0]})"):
+            sys.exit(f"there is no {args[0]}, run page again")
+        c.settle()
+        look(c)
+    elif what == "goal":
+        goal(c, " ".join(args))
+    else:
+        look(c)
+
+
+main()

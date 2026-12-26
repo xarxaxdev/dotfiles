@@ -10,6 +10,11 @@
   If so, stop. Do not click, retry or reload. Tell me the URL and wait for me.
 - For web searches, open https://portfolio.xarxax.xyz/search?q=<query>, never Google or Bing.
 
+# Browser
+- Use the `page` command in bash for web pages; run `page --help` once. Use the aio browser tools only to open an address, or when `page` cannot do something.
+- Forms: run `page`, then fill in all fields with a single `page fill`, check what it prints, then `page click`.
+- To get somewhere: `page goal "..."`.
+
 # Security check
 
 When I send only a GitHub repo or webpage link, or ask for a security check, audit whether it is safe to install and trust.

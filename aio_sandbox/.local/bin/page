@@ -2,12 +2,13 @@
 """See and use the page that is open in the sandbox's browser, with few and short steps.
 page                      what is on the page: numbered fields and buttons
 page fill N=VALUE ...     fill in many fields at once; lists get the closest option, "yes"/"no" for boxes, a path for files
-page click N              press a button or link
+page click N              press a button or link; Submit and the like only when the person allowed it
 page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure"""
 import base64, json, os, re, socket, struct, sys, time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+ALLOW = "/workspace/.send"   # while this file exists, page click may also press Submit
 JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
 FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|delete|remove|envia|tramet|paga|compra|elimina|absenden|senden|bezahl|kauf|l[oö]sch", re.I)
 COOKIES = re.compile(r"(declin|reject|refus|deny|rebutj|rechaz|ablehn).{0,40}(cookie|all|optional|necess|tot|tod|alle|essen)|only.{0,12}(necess|essen|requir)"
@@ -30,7 +31,9 @@ window.__page ??= {};
     return P.sq([...(e.labels || [])].map(own).join(' ')) || P.sq(e.getAttribute('aria-label')) || P.sq(by(e)) || P.sq(e.placeholder) || P.sq(up?.innerText).slice(0, 120) || e.name || e.id || '?'; };
   const group = e => { const g = e.closest('fieldset,[role=radiogroup],[role=group]'); return P.sq(g?.querySelector('legend')?.innerText) || P.sq(by(g)) || P.sq(g?.getAttribute('aria-label')); };
   P.on = e => e.checked ?? e.getAttribute('aria-checked') === 'true';
-  P.value = e => { if (e.tagName === 'SELECT') return P.sq(e.selectedOptions[0]?.text); if (e.type === 'file') return [...e.files].map(f => f.name).join(', ');
+  P.value = e => { if (e.tagName === 'SELECT') return P.sq(e.selectedOptions[0]?.text); if (e.type === 'file') { if (e.files.length) return [...e.files].map(f => f.name).join(', ');
+      for (let b = e.parentElement, n = 0; n < 6 && b && P.deep('input[type=file]', b).length < 2; n++, b = b.parentElement) { const m = P.sq(b.innerText).match(/[\w()-][\w ().-]*\.(pdf|docx?|odt|rtf|txt)\b/i); if (m) return m[0]; }
+      return ''; }
     if (e.type === 'password') return e.value && '(filled in)'; if (e.isContentEditable) return P.sq(e.innerText);
     if (e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA') return P.sq(e.innerText);
     if (e.value) return P.sq(e.value);
@@ -42,18 +45,20 @@ window.__page ??= {};
     if (e.tagName === 'INPUT' && ['submit', 'button', 'image', 'reset'].includes(t)) return 'button';
     if (r === 'combobox' || e.getAttribute('aria-haspopup') === 'listbox' || ['list', 'both'].includes(e.getAttribute('aria-autocomplete'))) return 'list';
     if (e.matches('input,textarea') || e.isContentEditable) return 'text'; return e.tagName === 'A' ? 'link' : 'button'; };
-  P.scan = () => { P.items = [];
+  P.list = () => { const items = [];
     for (const e of P.deep('input:not([type=hidden]),select,textarea,button,a[href],[role=button],[role=link],[role=combobox],[role=checkbox],[role=switch],[role=radio],[contenteditable=true],[contenteditable=""]')) {
       const kind = P.kind(e); if (e.disabled || e.closest('[role=option],[inert]') || !P.seen(e) && !(kind === 'file' && P.seen(e.parentElement?.parentElement || e)) && !(['box', 'radio'].includes(kind) && e.labels?.[0] && P.seen(e.labels[0]))) continue;
       const press = kind === 'button' || kind === 'link', q = kind === 'radio' && group(e);
       const label = press ? P.sq(e.innerText || e.value || e.getAttribute('aria-label') || e.title || e.alt).slice(0, 80) : (q ? q + ' -> ' : '') + P.label(e).slice(0, 200);
-      if (press && (!label || P.items.some(i => i.label === label && i.kind === 'button' && i.e.parentElement === e.parentElement))) continue;
-      P.items.push({e, kind, label, value: press ? '' : ['box', 'radio'].includes(kind) ? (P.on(e) ? 'yes' : 'no') : P.value(e).slice(0, 150), menu: !!e.closest('nav,header,footer'), secret: e.type === 'password',
-        must: e.required || e.getAttribute('aria-required') === 'true' || /\*\s*$/.test(label), bad: e.getAttribute('aria-invalid') === 'true', options: kind === 'select' ? [...e.options].map(o => P.sq(o.text)) : []});
+      if (press && (!label || items.some(i => i.label === label && i.kind === 'button' && i.e.parentElement === e.parentElement))) continue;
+      const form = e.form || e.closest('form'); items.push({e, kind, label, value: press ? '' : ['box', 'radio'].includes(kind) ? (P.on(e) ? 'yes' : 'no') : P.value(e).slice(0, 150), menu: !!e.closest('nav,header,footer'), secret: e.type === 'password',
+        must: e.required || e.getAttribute('aria-required') === 'true' || /\*\s*$/.test(label), bad: e.getAttribute('aria-invalid') === 'true', options: kind === 'select' ? [...e.options].map(o => P.sq(o.text)) : [],
+        form: form ? P.sq([...form.querySelectorAll('button,input[type=submit]')].filter(P.seen).at(-1)?.innerText).slice(0, 40) || 'no button' : ''});
     }
-    const count = {}; for (const i of P.items) { const k = i.kind + i.label; i.key = k + (count[k] = (count[k] || 0) + 1); }
-    return P.items.map(({e, ...i}) => i); };
-  P.get = n => { let i = P.items?.[n - 1]; if (!i) return null; if (!i.e.isConnected) { const key = i.key; P.scan(); i = P.items.find(x => x.key === key); } return i?.e; };   // drawn again since
+    const count = {}; for (const i of items) { const k = i.kind + i.label; i.key = k + (count[k] = (count[k] || 0) + 1); }
+    return items; };
+  P.scan = () => (P.items = P.list()).map(({e, ...i}) => i);
+  P.get = n => { let i = P.items?.[n - 1]; if (!i) return null; if (!i.e.isConnected) { const now = P.list().find(x => x.key === i.key); if (!now) return null; i.e = now.e; } return i.e; };   // drawn again since
   P.opts = () => P.deep('[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]').filter(e => P.seen(e) && P.sq(e.innerText) && !P.old?.has(e) && !e.parentElement.closest('[role=option]'));
   P.state = () => [location.href, document.readyState, document.body?.innerText.length, P.deep('input,select,textarea,button').length].join('|');
   P.info = () => ({title: document.title, url: location.href, text: P.sq(document.body?.innerText).slice(0, 1500),
@@ -231,6 +236,9 @@ def fill(c, n, want):
             return f"{n}: there is no file {want}"
         c("DOM.setFileInputFiles", files=[os.path.abspath(want)], objectId=c.js(f"P.get({n})", value=False))
         c.settle()
+        name = os.path.basename(want)
+        there = c.js(f"[document.body.innerText, ...P.deep('input[type=file]').flatMap(e => [...e.files].map(f => f.name))].join(' ').includes({json.dumps(name)})")
+        return f"{n} {label[:60]}: " + (f"{name} is uploaded" if there else "the page does not show the file, look at it")
     elif kind in ("box", "radio"):
         yes = kind == "radio" or want.casefold() not in ("no", "false", "off", "0")
         if item["on"] != yes:
@@ -273,7 +281,11 @@ def look(c, show=True):
         for e in info["errors"]:
             print("the page says:", e[:300])
         fields = [(n, i) for n, i in enumerate(items, 1) if i["kind"] not in ("button", "link")]
+        form = fields[0][1]["form"] if fields else ""
         for n, i in fields:
+            if i["form"] != form:
+                form = i["form"]
+                print(f"--- another form, its button: {form or 'none'}")
             print(f"{n} [{i['kind']}] {i['label']}{' (required)' if i['must'] else ''}: {i['value'] or '(empty)'}{'   <- the page marks this as wrong' if i['bad'] else ''}")
             if 0 < len(i["options"]) <= 12:
                 print("     options:", "; ".join(i["options"]))
@@ -334,6 +346,11 @@ def main():
         for e in c.js("P.info()")["errors"]:
             print("the page says:", e[:300])
     elif what == "click":
+        items = c.js("(P.items || []).map(({e, ...i}) => i)")
+        n = int(args[0]) if args[0].isdigit() else 0
+        label = items[n - 1]["label"] if 0 < n <= len(items) else ""
+        if FINAL.search(label) and not any(i["secret"] for i in items) and not os.path.exists(ALLOW):   # signing in is fine
+            sys.exit(f"not pressed: {label!r} sends something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
         if not args[0].isdigit() or not c.click(f"P.get({args[0]})"):
             sys.exit(f"there is no {args[0]}, run page again")
         c.settle()

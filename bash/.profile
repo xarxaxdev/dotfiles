@@ -14,11 +14,15 @@ export XDG_STATE_HOME="${HOME}/.local/state"
 export EDITOR="vim"
 export BROWSER="chromium"
 # clanker setup
-export LLM_BACKEND="ollama"
+export LLM_BACKEND=llama-server
+export LLM_GENERAL_MODEL="unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"
+export LLM_ARGS="-ngl 99 --n-cpu-moe 38 -b 2048 -ub 2048 -np 1 -fa on --no-mmproj --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --reasoning-budget 500"
+export LLAMA_ARG_THINK_BUDGET_MESSAGE="Enough thinking, now do the next action."
+#export LLM_BACKEND=ollama LLM_GENERAL_MODEL="qwen4:35b-a3b"
 export LLM_CONTEXT=65536
 export LLM_KV_CACHE=q8_0
 export LLM_CODING_MODEL="qwen3.5:9b"
-export LLM_GENERAL_MODEL="qwen4:35b-a3b"
+export LLM_BACKEND=llama-server LLM_ARGS="-ngl 99 --n-cpu-moe 99 -b 2048 -ub 2048"
 
 export PASSWORD_STORE_DIR="$XDG_DATA_HOME/pass"
 export PASSAGE_DIR="$XDG_DATA_HOME/passage/store"

@@ -133,15 +133,18 @@ setup_pinetab2() {
 }
 
 
-# Acer Nitro ANV16-41 only: amdgpu sometimes picks AUX backlight, which the panel ignores; force PWM
+# Acer Nitro ANV16-41 only
 setup_nitro() {
   grep -qx 'Nitro ANV16-41' /sys/class/dmi/id/product_name 2>/dev/null || return 0
+  # amdgpu sometimes picks AUX backlight, which the panel ignores; force PWM
   local f=/etc/default/grub arg='amdgpu.backlight=0'
-  [[ -f $f ]] && ! grep -q "$arg" "$f" || return 0
-  sudo cp "$f" "$f.bak"
-  sudo sed -E -i "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $arg\"/" "$f"
-  sudo grub-mkconfig -o /boot/grub/grub.cfg
-  sudo pacman -S --needed --noconfirm ollama-cuda nftables socat containerd nerdctl cni-plugins
+  if [[ -f $f ]] && ! grep -q "$arg" "$f"; then
+    sudo cp "$f" "$f.bak"
+    sudo sed -E -i "s/^(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*)\"/\1 $arg\"/" "$f"
+    sudo grub-mkconfig -o /boot/grub/grub.cfg
+  fi
+  # local LLMs and the sandbox VM
+  sudo pacman -S --needed --noconfirm ollama-cuda llama-cpp ggml-cuda nftables socat containerd nerdctl cni-plugins
   yay -S --needed --noconfirm kata-all-bin voxtype-bin
   sudo ln -sf /opt/kata/runtime-rs/bin/containerd-shim-kata-v2 /usr/local/bin/
   voxtype setup --download --model small

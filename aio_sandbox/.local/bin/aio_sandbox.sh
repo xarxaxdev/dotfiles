@@ -262,10 +262,10 @@ until curl -sfo /dev/null -H "X-AIO-API-Key: ${SANDBOX_API_KEY-}" "$(url)/v1/doc
   sleep 1
 done
 
-# dashboard: open OpenCode instead of VS Code next to VNC
+# dashboard: open the terminal instead of VS Code next to VNC
 engine exec -u 0 "$name" sed -i -e 's/active: codeEnabled/active: false/' \
-  -e '/^ *opencode: {/,/active:/s/active: false/active: true/' \
-  -e "s/\['code', 'vnc'\]/['opencode', 'vnc']/" /opt/aio/index.html ||
+  -e '/^ *terminal: {/,/active:/s/active: false/active: true/' \
+  -e "s/\['code', 'vnc'\]/['vnc', 'terminal']/" /opt/aio/index.html ||
   echo "could not change the default tabs" >&2
 
 [[ ${1-} == url ]] && { url; exit; }

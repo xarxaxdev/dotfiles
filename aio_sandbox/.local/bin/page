@@ -10,6 +10,8 @@ from urllib.request import Request, urlopen
 
 JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
 FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|delete|remove|envia|tramet|paga|compra|elimina|absenden|senden|bezahl|kauf|l[oö]sch", re.I)
+COOKIES = re.compile(r"(declin|reject|refus|deny|rebutj|rechaz|ablehn).{0,40}(cookie|all|optional|necess|tot|tod|alle|essen)|only.{0,12}(necess|essen|requir)"
+                     r"|(necess|essen)\w* (cookies )?only|(nom[eé]s|s[oó]lo|nur).{0,15}(neces|imprescind|notwend|essen|erforder)|^\W*(decline|reject|refuse|ablehnen|rechazar|rebutjar)\W*$", re.I)
 OTHERS = re.compile(r"\b(google|apple|linkedin|facebook|microsoft|github|indeed|xing)\b", re.I)   # logins of other companies
 
 JS = r"""
@@ -46,7 +48,7 @@ window.__page ??= {};
       const press = kind === 'button' || kind === 'link', q = kind === 'radio' && group(e);
       const label = press ? P.sq(e.innerText || e.value || e.getAttribute('aria-label') || e.title || e.alt).slice(0, 80) : (q ? q + ' -> ' : '') + P.label(e).slice(0, 200);
       if (press && (!label || P.items.some(i => i.label === label && i.kind === 'button' && i.e.parentElement === e.parentElement))) continue;
-      P.items.push({e, kind, label, value: press ? '' : ['box', 'radio'].includes(kind) ? (P.on(e) ? 'yes' : 'no') : P.value(e).slice(0, 150), menu: !!e.closest('nav,header,footer'),
+      P.items.push({e, kind, label, value: press ? '' : ['box', 'radio'].includes(kind) ? (P.on(e) ? 'yes' : 'no') : P.value(e).slice(0, 150), menu: !!e.closest('nav,header,footer'), secret: e.type === 'password',
         must: e.required || e.getAttribute('aria-required') === 'true' || /\*\s*$/.test(label), bad: e.getAttribute('aria-invalid') === 'true', options: kind === 'select' ? [...e.options].map(o => P.sq(o.text)) : []});
     }
     const count = {}; for (const i of P.items) { const k = i.kind + i.label; i.key = k + (count[k] = (count[k] || 0) + 1); }
@@ -289,8 +291,16 @@ def goal(c, want):
         items, info = look(c, show=False)
         if info["bot"]:
             break
-        if any(i["kind"] in ("text", "list", "select", "file") and not i["value"] and not i["menu"] and not re.search("search|buscar|cerca|suche", i["label"], re.I) for i in items):
-            print("there are fields to fill in")
+        no = next((n for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and COOKIES.search(i["label"]) and (info["url"], i["label"]) not in done), None)
+        if no:
+            print(f"cookies: {items[no - 1]['label']!r}")
+            done.append((info["url"], items[no - 1]["label"]))
+            c.click(f"P.get({no})")
+            c.settle()
+            continue
+        empty = [i for i in items if i["kind"] in ("text", "list", "select", "file") and not i["value"] and not i["menu"]]
+        if len(empty) > 2 or any(i["secret"] or i["kind"] == "file" for i in empty):   # one or two are often just a search or newsletter box
+            print("there is a form to fill in")
             break
         options = [(n, i["label"]) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and not FINAL.search(i["label"]) and not OTHERS.search(i["label"])
                    and (info["url"], i["label"]) not in done]

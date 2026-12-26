@@ -14,6 +14,7 @@
 - Use the `page` command in bash for web pages; run `page --help` once. Use the aio browser tools only to open an address, or when `page` cannot do something.
 - Forms: run `page`, then fill in all fields with a single `page fill`, check what it prints, then `page click`.
 - To get somewhere: `page goal "..."`.
+- Cookies: refuse, or allow only the necessary ones. If that is only possible in the settings, do it there. Never accept all.
 
 # Security check
 

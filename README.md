@@ -4,16 +4,16 @@ These are my public dotfiles. Use with:
 ```
 # setup users/basic security
 # run as root ONLY the first time you connect
-wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh | bash
+bash <(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/bootstrap.sh)
 
 # setup dotfiles
-wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh | bash
+bash <(wget -qO- https://raw.githubusercontent.com/xarxaxdev/dotfiles/main/setup.sh)
 
 # Then logout, next login all is setup
 
 
 # Or just run everything and TRUST
-wget -qO- xarxax.xyz/magic.sh | bash
+bash <(wget -qO- xarxax.xyz/magic.sh)
 
 ```
 

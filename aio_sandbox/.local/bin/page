@@ -4,7 +4,7 @@ page                      what is on the page: numbered fields and buttons
 page fill N=VALUE ...     fill in many fields at once; lists get the closest option, "yes"/"no" for boxes, a path for files
 page click N              press a button or link; Submit and the like only when the person allowed it
 page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure
-page open URL             open a link in a new tab
+page open URL             go to the tab with this link, or open it in a new one
 page tabs [N]             list the tabs, or go to tab N
 page text [PART]          read what the page says, in parts if it is long"""
 import base64, json, os, re, socket, struct, sys, time
@@ -398,9 +398,14 @@ def main():
     elif what == "open":
         if not re.match(r"https?://", args[0]):
             sys.exit("write the whole link, with https://")
-        c.session = None
-        c.show(c("Target.createTarget", url=args[0])["targetId"])
-        c.settle(15)
+        same = lambda url: re.sub(r"/+(?=\?|$)", "", re.sub(r"^https?://(www\.)?|#(?!/).*$", "", url))
+        there = next((t for t in c.tabs() if same(t["url"]) == same(args[0])), None)
+        if there:
+            print("already open, this is its tab:")
+            c.show(there["targetId"])
+        else:
+            c.show(c("Target.createTarget", url=args[0])["targetId"])
+            c.settle(15)
         look(c)
     elif what == "tabs":
         tabs = c.tabs()

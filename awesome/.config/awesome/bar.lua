@@ -89,7 +89,7 @@ awful.screen.connect_for_each_screen(function(s)
             sep(), widgets.keyboard,
             sep(), widgets.cpu,
             sep(), widgets.gpu,
-            sep(), widgets.temps,
+            sep(), widgets.battery,
             sep(), widgets.clock,
         },
     }

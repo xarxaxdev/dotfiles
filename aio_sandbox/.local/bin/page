@@ -29,8 +29,13 @@ window.__page ??= {};
     for (let w = e.ownerDocument.defaultView; w.frameElement; w = w.parent) { const f = w.frameElement.getBoundingClientRect(); x += f.x; y += f.y; } return [x, y]; };
   const own = l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea,input,button').forEach(x => x.remove()); return c.textContent; };
   const by = e => (e?.getAttribute('aria-labelledby') || '').split(' ').map(i => i && e.getRootNode().getElementById?.(i)?.innerText).filter(Boolean).join(' ');
-  P.label = e => { let up = e.parentElement; for (let n = 0; n < 4 && up && !P.sq(up.innerText); n++) up = up.parentElement;
+  P.named = e => { let up = e.parentElement; for (let n = 0; n < 4 && up && !P.sq(up.innerText); n++) up = up.parentElement;
     return P.sq([...(e.labels || [])].map(own).join(' ')) || P.sq(e.getAttribute('aria-label')) || P.sq(by(e)) || P.sq(e.placeholder) || P.sq(up?.innerText).slice(0, 120) || e.name || e.id || '?'; };
+  // some lists are only called "Select One Required": find the question that stands above them
+  P.label = e => { const l = P.named(e), own = P.sq(e.innerText);
+    if (P.sq((own ? l.replace(own, '') : l).replace(/select one|please select|select|choose|selecciona\w*|ausw[aä]hlen|required|obligatori\w*|erforderlich|[*.:…?-]/gi, ''))) return l;
+    let q = group(e); for (let n = 0, up = e.parentElement; !q && n < 6 && up; n++, up = up.parentElement) { const r = document.createRange(); r.setStart(up, 0); r.setEndBefore(e); q = P.sq(r.toString()).slice(-200); }
+    return q ? q + (/required|\*/i.test(l) && !/\*\s*$/.test(q) ? ' *' : '') : 'QUESTION NOT FOUND, look at a screenshot before you answer'; };
   const group = e => { const g = e.closest('fieldset,[role=radiogroup],[role=group]'); return P.sq(g?.querySelector('legend')?.innerText) || P.sq(by(g)) || P.sq(g?.getAttribute('aria-label')); };
   P.on = e => e.checked ?? e.getAttribute('aria-checked') === 'true';
   P.near = (e, sel) => { let box = e.parentElement; for (let n = 0; n < 4 && box && box.querySelectorAll('input:not([type=hidden])').length < 2; n++, box = box.parentElement) {   // the choice often stands next to the box
@@ -363,6 +368,10 @@ def main():
             sys.exit(f"not pressed: {label!r} sends or deletes something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
         if not args[0].isdigit() or not c.click(f"P.get({args[0]})"):
             sys.exit(f"there is no {args[0]}, run page again")
+        time.sleep(0.3)
+        end = time.time() + 20   # saving: the button is grey until the next page is there
+        while time.time() < end and c.js(f"(e => !!e && e.isConnected && (e.disabled || e.getAttribute('aria-disabled') === 'true' || e.getAttribute('aria-busy') === 'true'))(P.items?.[{n} - 1]?.e)"):
+            time.sleep(0.3)
         c.settle()
         look(c)
     elif what == "goal":

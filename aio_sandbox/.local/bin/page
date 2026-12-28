@@ -27,6 +27,7 @@ window.__page ??= {};
   P.seen = e => e.getClientRects().length > 0 && e.checkVisibility({checkVisibilityCSS: true}) && e.getBoundingClientRect().right > 0;
   P.at = e => { e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); let x = r.x + r.width / 2, y = r.y + r.height / 2;
     for (let w = e.ownerDocument.defaultView; w.frameElement; w = w.parent) { const f = w.frameElement.getBoundingClientRect(); x += f.x; y += f.y; } return [x, y]; };
+  P.hit = e => { e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(), top = e.getRootNode().elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && (top === e || e.contains(top) && !top.closest('a')); };
   const own = l => { const c = l.cloneNode(true); c.querySelectorAll('select,textarea,input,button').forEach(x => x.remove()); return c.textContent; };
   const by = e => (e?.getAttribute('aria-labelledby') || '').split(' ').map(i => i && e.getRootNode().getElementById?.(i)?.innerText).filter(Boolean).join(' ');
   P.named = e => { let up = e.parentElement; for (let n = 0; n < 4 && up && !P.sq(up.innerText); n++) up = up.parentElement;
@@ -254,7 +255,8 @@ def fill(c, n, want):
     elif kind in ("box", "radio"):
         yes = kind == "radio" or want.casefold() not in ("no", "false", "off", "0")
         if item["on"] != yes:
-            c.click(f"(e => e.labels?.[0] && !P.seen(e) ? e.labels[0] : e)(P.get({n}))")
+            if c.js(f"P.hit(P.get({n}))"):   # else something lies over it, maybe a link in its text: no mouse then
+                c.click(f"P.get({n})")
             time.sleep(0.3)
             if c.js(f"P.on(P.get({n}))") != yes:
                 c.js(f"P.get({n}).click()")

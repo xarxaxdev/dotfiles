@@ -3,11 +3,15 @@
 page                      what is on the page: numbered fields and buttons
 page fill N=VALUE ...     fill in many fields at once; lists get the closest option, "yes"/"no" for boxes, a path for files
 page click N              press a button or link; Submit and the like only when the person allowed it
-page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure"""
+page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure
+page open URL             open a link in a new tab
+page tabs [N]             list the tabs, or go to tab N
+page text [PART]          read what the page says, in parts if it is long"""
 import base64, json, os, re, socket, struct, sys, time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+LAST = "/tmp/page_tab"       # the tab that page opened or chose last
 ALLOW = "/workspace/.send"   # while this file exists, page click may also press Submit
 JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
 FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|withdraw|envia|tramet|paga|compra|absenden|senden|bezahl|kauf|zur[uü]ckzieh", re.I)
@@ -136,12 +140,25 @@ class Chrome:
     def attach(self):
         """Use the tab that is visible."""
         self.session = None
-        for t in [t for t in self("Target.getTargets")["targetInfos"] if t["type"] == "page" and not t["url"].startswith("devtools")]:
+        last = open(LAST).read() if os.path.exists(LAST) else ""
+        for t in sorted(self.tabs(), key=lambda t: t["targetId"] != last):
             self.session = None
             self.session = self("Target.attachToTarget", targetId=t["targetId"], flatten=True)["sessionId"]
             self("Page.enable")
             if self("Runtime.evaluate", expression="document.visibilityState", returnByValue=True)["result"].get("value") == "visible":
                 return
+
+    def tabs(self):
+        self.session = None
+        return [t for t in self("Target.getTargets")["targetInfos"] if t["type"] == "page" and not t["url"].startswith("devtools")]
+
+    def show(self, target):
+        self.session = None
+        self("Target.activateTarget", targetId=target)
+        with open(LAST, "w") as f:
+            f.write(target)
+        time.sleep(0.3)
+        self.attach()
 
     def js(self, code, value=True):
         r = self("Runtime.evaluate", expression=JS + "(P => " + code + ")(window.__page)", returnByValue=value)
@@ -353,7 +370,7 @@ def goal(c, want):
 
 def main():
     what, args = (sys.argv[1] if len(sys.argv) > 1 else "look"), sys.argv[2:]
-    if what in ("-h", "--help") or what not in ("look", "fill", "click", "goal") or what != "look" and not args:
+    if what in ("-h", "--help") or what not in ("look", "fill", "click", "goal", "open", "tabs", "text") or what in ("fill", "click", "goal", "open") and not args:
         sys.exit(__doc__)
     c = Chrome()
     if what == "fill":
@@ -378,6 +395,28 @@ def main():
         look(c)
     elif what == "goal":
         goal(c, " ".join(args))
+    elif what == "open":
+        if not re.match(r"https?://", args[0]):
+            sys.exit("write the whole link, with https://")
+        c.session = None
+        c.show(c("Target.createTarget", url=args[0])["targetId"])
+        c.settle(15)
+        look(c)
+    elif what == "tabs":
+        tabs = c.tabs()
+        if args and args[0].isdigit() and 0 < int(args[0]) <= len(tabs):
+            c.show(tabs[int(args[0]) - 1]["targetId"])
+            look(c)
+        else:
+            for n, t in enumerate(tabs, 1):
+                print(n, t["title"][:80], t["url"][:150])
+    elif what == "text":
+        text = c.js("[document, ...[...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument } catch { } })].map(d => d?.body?.innerText || '').join('\\n')")
+        text, size = re.sub(r"\s*\n\s*", "\n", text).strip(), 12000
+        n, parts = int(args[0]) if args and args[0].isdigit() else 1, max(1, -(-len(text) // size))
+        print(text[(n - 1) * size:n * size])
+        if parts > 1:
+            print(f"--- part {n} of {parts}")
     else:
         look(c)
 

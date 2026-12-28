@@ -5,12 +5,13 @@
 # aio_sandbox.sh shot       select a screen area, then paste (Ctrl+Shift+V) in OpenCode to attach it
 # aio_sandbox.sh update     pull the newest image; stop and start a sandbox to use it
 #
-# LLM_BACKEND       ollama (default), llama-server or vllm; started if needed, stopped with the last sandbox
+# LLM_BACKEND       ollama (default), llama-server, strata or vllm; started if needed, stopped with the last sandbox
 # LLM_GENERAL_MODEL  model to use; OpenCode gets it when the sandbox is created
 #                   ollama: any ollama name; llama-server: hf.co/USER/REPO:QUANT; vllm: USER/REPO
 # LLM_CONTEXT       context length in tokens
 # LLM_KV_CACHE      KV cache type, e.g. q8_0 (not vllm)
-# LLM_ARGS          extra flags for llama-server or vllm
+# LLM_ARGS          extra flags for llama-server, strata (these pick its model: --family, --model) or vllm
+# LLM_THINKING      most thinking tokens per answer (strata; llama-server has --reasoning-budget)
 # LLM_JEV_MODEL     small decision model in ollama, e.g. tev1:0.8b: picks list options and links for the "page" command
 # AIO_VM            1 or 0 answers the "hardened security" question (Kata VM, uses sudo) in advance
 # AIO_CPUS          CPUs for the VM
@@ -69,8 +70,9 @@ backend=${LLM_BACKEND:-ollama}
 case $backend in
   ollama) health=api/version ;;
   llama-server) health=props ;;
+  strata) health=v1/models ;;
   vllm) health=version ;;
-  *) echo "LLM_BACKEND must be ollama, llama-server or vllm, not $backend" >&2; exit 1 ;;
+  *) echo "LLM_BACKEND must be ollama, llama-server, strata or vllm, not $backend" >&2; exit 1 ;;
 esac
 pidfile=$run/aio-$backend.pid
 log=${pidfile%.pid}.log
@@ -86,6 +88,7 @@ llm_serve() {
       ${kv:+OLLAMA_KV_CACHE_TYPE="$kv" OLLAMA_FLASH_ATTENTION=1} setsid ollama serve ;;
     llama-server) exec setsid llama-server --host 127.0.0.1 --port "$llm_port" -hf "${model#hf.co/}" \
       ${ctx:+-c "$ctx"} ${kv:+-ctk "$kv" -ctv "$kv"} ${LLM_ARGS-} ;;
+    strata) exec strata launch ${LLM_ARGS-} ${ctx:+--context "$ctx"} --access local --port "$llm_port" --yes --no-tui ;;
     vllm) exec setsid vllm serve "${model#hf.co/}" --served-model-name "$model" \
       --host 127.0.0.1 --port "$llm_port" ${ctx:+--max-model-len "$ctx"} ${LLM_ARGS-} ;;
   esac
@@ -182,6 +185,7 @@ if [[ ${1-} == stop ]]; then
     pkill -f "^socat TCP-LISTEN:($llm_port|$jev_port)," || true
   fi
   if [[ -z $(podman ps -q --filter name=^aio-) ]] && ! pgrep -f "^socat TCP-LISTEN:$llm_port" >/dev/null; then
+    [[ $backend == strata && -f $pidfile ]] && { strata launch --stop || true; }
     for f in "$pidfile" "$run/aio-jev.pid" "$run/aio-voxtype.pid"; do
       [[ -f $f ]] || continue
       pkill -s "$(<"$f")" || true # the program and its workers
@@ -200,7 +204,7 @@ if ! llm_up; then
   llm_serve >"$log" 2>&1 </dev/null &
   echo $! >"$pidfile"
   until llm_up; do
-    kill -0 $! 2>/dev/null || { echo "$backend failed to start, see $log" >&2; exit 1; }
+    kill -0 $! 2>/dev/null || llm_up || { echo "$backend failed to start, see $log" >&2; exit 1; }
     sleep 1
   done
 fi
@@ -224,15 +228,21 @@ if ! running; then
   model=${LLM_GENERAL_MODEL:?is not set, export it first}
   mount=(-v "$shots:/shots:ro"); [[ -f $rules ]] && mount+=(-v "$rules:/etc/aio/AGENTS.md:ro")
   [[ -f $page ]] && mount+=(-v "$page:/usr/local/bin/page:ro")
-  limit=${LLM_CONTEXT:+'"limit":{"context":'$LLM_CONTEXT',"output":'$((LLM_CONTEXT / 4))'}'} # so OpenCode compacts in time
+  limit=${LLM_CONTEXT:+'"limit":{"context":'$LLM_CONTEXT',"input":'$((LLM_CONTEXT * 3 / 4))',"output":'$((LLM_CONTEXT / 4))'}'} # so OpenCode compacts in time
   llm_host=127.0.0.1
   [[ $vm ]] && llm_host=$(engine network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
   vision='"attachment":true,"modalities":{"input":["text","image"],"output":["text"]}'
   if [[ $backend == ollama ]] && ! curl -s "http://127.0.0.1:$llm_port/api/show" -d '{"model":"'"$model"'"}' | grep -q '"vision"'; then vision=; fi
+  thinking=
+  if [[ $backend == strata ]]; then
+    model=$(curl -s "http://127.0.0.1:$llm_port/v1/models" | grep -oP '"id": *"\K[^"]+' | head -1)
+    thinking=${LLM_THINKING:+',"options":{"reasoning_budget_tokens":'$LLM_THINKING'}'}
+    [[ ${LLM_ARGS-} == *"--vision off"* ]] && vision=
+  fi
   opencode='{"model":"'$backend/$model'","autoupdate":false,"instructions":["/etc/aio/AGENTS.md"],"enabled_providers":["'$backend'"],"provider":{"'$backend'":{
-    "npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://'$llm_host:$llm_port'/v1"},"models":{"'$model'":{'$limit${limit:+${vision:+,}}$vision'}}}},
+    "npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://'$llm_host:$llm_port'/v1"},"models":{"'$model'":{'$limit${limit:+${vision:+,}}$vision$thinking'}}}},
     "mcp":{"aio":{"type":"remote","url":"http://127.0.0.1:8080/mcp","oauth":false}},
-    "tools":{"webfetch":false,"aio_*":false,"aio_browser_*":true,"aio_browser_click":false,"aio_browser_evaluate":false,"aio_browser_get_clickable_elements":false,"aio_browser_form_input_fill":false,"aio_browser_select":false,"aio_browser_press_key":false,"aio_browser_hover":false}}' # browse in the visible browser only
+    "permission":{"external_directory":"allow"},"tools":{"webfetch":false,"aio_*":false,"aio_browser_*":true,"aio_browser_click":false,"aio_browser_evaluate":false,"aio_browser_get_clickable_elements":false,"aio_browser_form_input_fill":false,"aio_browser_select":false,"aio_browser_press_key":false,"aio_browser_hover":false}}' # browse in the visible browser only
   if [[ $vm ]]; then
     # copy podman's image over when it is new or was updated
     id=$(podman image inspect -f '{{.Id}}' "$image" 2>/dev/null || true)

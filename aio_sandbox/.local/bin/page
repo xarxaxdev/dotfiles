@@ -10,7 +10,9 @@ from urllib.request import Request, urlopen
 
 ALLOW = "/workspace/.send"   # while this file exists, page click may also press Submit
 JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
-FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|delete|remove|envia|tramet|paga|compra|elimina|absenden|senden|bezahl|kauf|l[oö]sch", re.I)
+FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|withdraw|envia|tramet|paga|compra|absenden|senden|bezahl|kauf|zur[uü]ckzieh", re.I)
+DELETE = re.compile(r"delete|remove|elimina|l[oö]sch|entfern", re.I)   # fine for a file or a block of a form, not for these:
+WHOLE = re.compile(r"account|application|profile|candidat|konto|bewerbung|cuenta|solicitud|compte|perfil|all\b", re.I)
 COOKIES = re.compile(r"(declin|reject|refus|deny|rebutj|rechaz|ablehn).{0,40}(cookie|all|optional|necess|tot|tod|alle|essen)|only.{0,12}(necess|essen|requir)"
                      r"|(necess|essen)\w* (cookies )?only|(nom[eé]s|s[oó]lo|nur).{0,15}(neces|imprescind|notwend|essen|erforder)|^\W*(decline|reject|refuse|ablehnen|rechazar|rebutjar)\W*$", re.I)
 OTHERS = re.compile(r"\b(google|apple|linkedin|facebook|microsoft|github|indeed|xing)\b", re.I)   # logins of other companies
@@ -31,15 +33,16 @@ window.__page ??= {};
     return P.sq([...(e.labels || [])].map(own).join(' ')) || P.sq(e.getAttribute('aria-label')) || P.sq(by(e)) || P.sq(e.placeholder) || P.sq(up?.innerText).slice(0, 120) || e.name || e.id || '?'; };
   const group = e => { const g = e.closest('fieldset,[role=radiogroup],[role=group]'); return P.sq(g?.querySelector('legend')?.innerText) || P.sq(by(g)) || P.sq(g?.getAttribute('aria-label')); };
   P.on = e => e.checked ?? e.getAttribute('aria-checked') === 'true';
+  P.near = (e, sel) => { let box = e.parentElement; for (let n = 0; n < 4 && box && box.querySelectorAll('input:not([type=hidden])').length < 2; n++, box = box.parentElement) {   // the choice often stands next to the box
+      const c = [...box.querySelectorAll(sel)].find(P.seen); if (c) return c; } };
+  P.cross = e => P.near(e, '[data-automation-id=DELETE_charm],[class*=clear-indicator i],[class*=clearindicator i],[class*=multi-value__remove i],[aria-label^=remove i],[aria-label^=clear i],[aria-label^=delete i]');
   P.value = e => { if (e.tagName === 'SELECT') return P.sq(e.selectedOptions[0]?.text); if (e.type === 'file') { if (e.files.length) return [...e.files].map(f => f.name).join(', ');
       for (let b = e.parentElement, n = 0; n < 6 && b && P.deep('input[type=file]', b).length < 2; n++, b = b.parentElement) { const m = P.sq(b.innerText).match(/[\w()-][\w ().-]*\.(pdf|docx?|odt|rtf|txt)\b/i); if (m) return m[0]; }
       return ''; }
     if (e.type === 'password') return e.value && '(filled in)'; if (e.isContentEditable) return P.sq(e.innerText);
     if (e.tagName !== 'INPUT' && e.tagName !== 'TEXTAREA') return P.sq(e.innerText);
     if (e.value) return P.sq(e.value);
-    let box = e.parentElement; for (let n = 0; n < 4 && box && box.querySelectorAll('input:not([type=hidden])').length < 2; n++, box = box.parentElement) {   // the choice often stands next to the box
-      const c = box.querySelector('[class*=single-value i],[class*=singlevalue i],[class*=multi-value i],[role=listbox] [role=option]'); if (c && P.seen(c)) return P.sq(c.innerText); }
-    return ''; };
+    return P.sq(P.near(e, '[class*=single-value i],[class*=singlevalue i],[class*=multi-value i],[role=listbox] [role=option]')?.innerText); };
   P.kind = e => { const t = (e.type || '').toLowerCase(), r = e.getAttribute('role');
     if (e.tagName === 'SELECT') return 'select'; if (t === 'file') return 'file'; if (t === 'checkbox' || r === 'checkbox' || r === 'switch') return 'box'; if (t === 'radio' || r === 'radio') return 'radio';
     if (e.tagName === 'INPUT' && ['submit', 'button', 'image', 'reset'].includes(t)) return 'button';
@@ -202,7 +205,8 @@ def choose(c, n, want, label, typed):
     c.js("{ P.old = new Set(); P.old = new Set(P.opts()); }")
     c.click(f"P.get({n})")
     time.sleep(0.5)
-    found = opts()
+    now = lambda: c.js(f"(e => e ? P.value(e) : '')(P.get({n}))")
+    before, found = now(), opts()
     pick = match(want, found, label) if want.casefold() in [o.casefold() for o in found] else None
     if pick is None and (typed or c.js("!!document.activeElement?.matches('input')")):
         c.js("document.activeElement?.select?.()")
@@ -213,6 +217,9 @@ def choose(c, n, want, label, typed):
             c.key("Enter")
             c.settle(4)
             found = opts() or found
+            own = now()
+            if own and own != before and own.casefold() != want.casefold() and not [o for o in opts() if o != own]:
+                return "the site chose this by itself. If it is wrong, try another spelling, or what the instructions say for names that are not in the list"
     if pick is None and not typed:
         time.sleep(0.5)
         found = opts() or found
@@ -262,10 +269,13 @@ def fill(c, n, want):
         c("Input.insertText", text=want) if want else c.js("document.execCommand('delete')")
         c.key("Tab")
         time.sleep(0.2)
+        if not want and c.js(f"!!P.value(P.get({n}))"):   # a choice next to the box, with a cross to clear it
+            c.click(f"P.cross(P.get({n}))")
+            time.sleep(0.5)
     else:
         return f"{n} {label[:60]} is a {kind}: use page click {n}"
     value = c.js(f"(e => e ? P.value(e) : '')(P.get({n}))")
-    if kind == "text" and want and not value:   # it threw the text away: a search box after all
+    if kind == "text" and want and not c.js(f"(e => e && (e.value ?? e.innerText))(P.get({n}))"):   # it threw the text away: a search box after all
         problem = choose(c, n, want, label, True)
         value = c.js(f"(e => e ? P.value(e) : '')(P.get({n}))")
     return f"{n} {label[:60]}: {value or '(empty)'}" + (f"   <- {problem}" if problem else "")
@@ -314,7 +324,7 @@ def goal(c, want):
         if len(empty) > 2 or any(i["secret"] or i["kind"] == "file" for i in empty):   # one or two are often just a search or newsletter box
             print("there is a form to fill in")
             break
-        options = [(n, i["label"]) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and not FINAL.search(i["label"]) and not OTHERS.search(i["label"])
+        options = [(n, i["label"]) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and not FINAL.search(i["label"]) and not DELETE.search(i["label"]) and not OTHERS.search(i["label"])
                    and (info["url"], i["label"]) not in done]
         options.sort(key=lambda o: items[o[0] - 1]["menu"])
         o, p = jev("Which button or link leads on towards the goal?", [label for _, label in options], goal=want, page=info["title"], text=info["text"][:800])
@@ -349,8 +359,8 @@ def main():
         items = c.js("(P.items || []).map(({e, ...i}) => i)")
         n = int(args[0]) if args[0].isdigit() else 0
         label = items[n - 1]["label"] if 0 < n <= len(items) else ""
-        if FINAL.search(label) and not any(i["secret"] for i in items) and not os.path.exists(ALLOW):   # signing in is fine
-            sys.exit(f"not pressed: {label!r} sends something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
+        if (FINAL.search(label) or DELETE.search(label) and WHOLE.search(label)) and not any(i["secret"] for i in items) and not os.path.exists(ALLOW):   # signing in is fine
+            sys.exit(f"not pressed: {label!r} sends or deletes something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
         if not args[0].isdigit() or not c.click(f"P.get({args[0]})"):
             sys.exit(f"there is no {args[0]}, run page again")
         c.settle()

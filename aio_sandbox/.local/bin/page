@@ -84,6 +84,10 @@ window.__page ??= {};
   P.state = () => [location.href, document.readyState, document.body?.innerText.length, P.deep('input,select,textarea,button').length].join('|');
   // while one command runs: no Submit by accident (Enter in a field, a button lying over it). The person's own clicks are never held back
   P.final = e => { const l = P.sq(e.innerText || e.value || e.getAttribute('aria-label')), f = e.form || e.closest('form'); return new RegExp(P.words[0], 'i').test(l) || !!f && !!f.querySelector('input[type=file],input[type=email]') && new RegExp(P.words[1], 'i').test(l); };
+  // a small form that only asks for an email, a code or a password: signing up, a reset, confirming. Its button sends no application
+  P.account = e => { const f = e && (e.form || e.closest('form')), all = (f ? [...f.querySelectorAll('input,textarea,select')] : P.deep('input,textarea,select')).filter(x => P.seen(x) && !['button', 'submit', 'image', 'reset'].includes(x.type));
+    const typed = all.filter(x => !['checkbox', 'radio'].includes(x.type));
+    return P.deep('input[type=file]', f || document).length === 0 && typed.length > 0 && typed.length <= 8 && typed.every(x => x.matches('input') && (x.type === 'password' || x.maxLength === 1 || /e-?mail|correo|correu|c[oó]d(e|igo)\b|\bcodi\b|\bpin\b|otp|passw|contrase|contrasen|kennwort|user ?name|usuari|benutzer/i.test([x.type, x.name, x.id, x.autocomplete, P.label(x)].join(' ')))); };
   P.guard = (words, field) => { P.words = words; P.field = field; P.stopped = ''; P.until = Date.now() + 60000;
     for (const w of [window, ...P.deep('iframe').map(f => { try { return f.contentDocument && f.contentWindow } catch {} }).filter(Boolean)]) { if (w.__guarded) continue; w.__guarded = true;
       const stop = (ev, l) => { ev.preventDefault(); ev.stopImmediatePropagation(); P.stopped = l || 'Submit'; };
@@ -427,7 +431,7 @@ def main():
         label = items[n - 1]["label"] if 0 < n <= len(items) else ""
         c.js(f"P.words = {json.dumps([FINAL.pattern, LAST_STEP.pattern])}")
         final = FINAL.search(label) or n and items and c.js(f"(e => !!e && P.kind(e) === 'button' && P.final(e))(P.get({n}))")
-        signin = any(i["secret"] for i in items)
+        signin = any(i["secret"] for i in items) or n and items and c.js(f"P.account(P.get({n}))")
         if (final or DELETE.search(label) and WHOLE.search(label)) and not signin and not os.path.exists(ALLOW):   # signing in is fine
             sys.exit(f"not pressed: {label!r} sends or deletes something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
         press = lambda: c.click(f"P.get({n})")

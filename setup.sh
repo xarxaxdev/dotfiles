@@ -215,7 +215,7 @@ main() {
       || echo "warning: somewm AUR install failed" >&2
     yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid falkon deno-stable-bin \
       || echo "warning: (yt-dlp, dmenu-emoji, ttf-droid) AUR install failed" >&2
-    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git warpd \
+    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git \
       || echo "warning: some AUR packages failed" >&2
   fi
   install_tailscale

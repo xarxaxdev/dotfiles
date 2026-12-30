@@ -1,2 +1,3 @@
 timers.target.wants/
 vim/.config/vim/keyboard_layout
+/aio_sandbox/.local/bin/goose

@@ -15,6 +15,7 @@ LAST = "/tmp/page_tab"       # the tab that page opened or chose last
 ALLOW = "/workspace/.send"   # while this file exists, page click may also press Submit
 JEV, MODEL = os.getenv("JEV_URL"), os.getenv("JEV_MODEL")
 FINAL = re.compile(r"submit|\bsend|\bpay|\bbuy|purchase|place order|withdraw|envia|tramet|paga|compra|absenden|senden|bezahl|kauf|zur[uü]ckzieh", re.I)
+LAST_STEP = re.compile(r"\bapply|finish|aplica|inscri|sol·?licit|postul|bewerben", re.I)   # final too, when the form asks for an email or a file
 DELETE = re.compile(r"delete|remove|elimina|l[oö]sch|entfern", re.I)   # fine for a file or a block of a form, not for these:
 WHOLE = re.compile(r"account|application|profile|candidat|konto|bewerbung|cuenta|solicitud|compte|perfil|all\b", re.I)
 COOKIES = re.compile(r"(declin|reject|refus|deny|rebutj|rechaz|ablehn).{0,40}(cookie|all|optional|necess|tot|tod|alle|essen)|only.{0,12}(necess|essen|requir)"
@@ -81,6 +82,14 @@ window.__page ??= {};
   P.opts = () => { const o = P.roles(); if (o.length || !P.before) return o; const now = P.plain().filter(e => !P.before.has(e)); return now.filter(e => !now.some(x => x !== e && e.contains(x))); };   // no roles: whatever appeared after the click
   P.roles = () => P.deep('[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]').filter(e => P.seen(e) && P.sq(e.innerText) && !P.old?.has(e) && !e.parentElement.closest('[role=option]'));
   P.state = () => [location.href, document.readyState, document.body?.innerText.length, P.deep('input,select,textarea,button').length].join('|');
+  // while one command runs: no Submit by accident (Enter in a field, a button lying over it). The person's own clicks are never held back
+  P.final = e => { const l = P.sq(e.innerText || e.value || e.getAttribute('aria-label')), f = e.form || e.closest('form'); return new RegExp(P.words[0], 'i').test(l) || !!f && !!f.querySelector('input[type=file],input[type=email]') && new RegExp(P.words[1], 'i').test(l); };
+  P.guard = (words, field) => { P.words = words; P.field = field; P.stopped = ''; P.until = Date.now() + 60000;
+    for (const w of [window, ...P.deep('iframe').map(f => { try { return f.contentDocument && f.contentWindow } catch {} }).filter(Boolean)]) { if (w.__guarded) continue; w.__guarded = true;
+      const stop = (ev, l) => { ev.preventDefault(); ev.stopImmediatePropagation(); P.stopped = l || 'Submit'; };
+      w.addEventListener('submit', ev => { if (Date.now() < P.until && P.field) stop(ev, P.sq(ev.submitter?.innerText)); }, true);
+      w.addEventListener('click', ev => { const b = ev.composedPath().find(x => x.matches?.('button,input[type=submit],input[type=image],[role=button]'));
+        if (b && b !== P.field && Date.now() < P.until && P.final(b)) stop(ev, P.sq(b.innerText || b.value)); }, true); } };
   P.info = () => ({title: document.title, url: location.href, text: P.sq(document.body?.innerText).slice(0, 1500),
     errors: [...new Set(P.deep('[role=alert],[aria-live=assertive]').filter(P.seen).map(e => P.sq(e.innerText)).filter(Boolean))].slice(0, 8),
     outside: P.deep('iframe').filter(f => { try { return P.seen(f) && f.getBoundingClientRect().height > 60 && !f.contentDocument } catch { return true } }).map(f => f.src).filter(Boolean)});
@@ -202,6 +211,20 @@ class Chrome:
         self.attach()
 
 
+def guarded(c, n, do):
+    """Do something on the page, but never press Submit by accident."""
+    c.js(f"P.guard({json.dumps([FINAL.pattern, LAST_STEP.pattern])}, (e => e && !['button', 'link'].includes(P.kind(e)) ? e : null)(P.get({n})))")
+    try:
+        return do()
+    finally:
+        try:
+            held = c.js("(P.until = 0, P.stopped || '')")
+        except RuntimeError:   # between two pages
+            held = ""
+        if held:
+            print(f"held back: this would have pressed {held!r}. Nothing was sent.")
+
+
 def jev(question, options, **state):
     """The option Jev is sure about, as (index, its probability), or (None, the best one)."""
     if not JEV or not MODEL or not options:
@@ -270,7 +293,7 @@ def choose(c, n, want, label, typed):
 
 
 def fill(c, n, want):
-    item = c.js(f"(i => i && ({{kind: P.kind(P.get({n})), label: i.label, typed: i.e.matches('input'), options: i.options, on: P.on(i.e), key: i.key}}))(P.items?.[{n} - 1])")
+    item = c.js(f"(i => i && ({{kind: P.kind(P.get({n})), label: i.label, typed: i.e.matches('input'), date: i.e.type === 'date', options: i.options, on: P.on(i.e), key: i.key}}))(P.items?.[{n} - 1])")
     if not item:
         return f"{n}: there is no such number, run page again"
     kind, label, problem = item["kind"], item["label"], ""
@@ -300,6 +323,12 @@ def fill(c, n, want):
             c.js(f"(e => {{ e.selectedIndex = {o}; for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {{bubbles: true}})); }})(P.get({n}))")
     elif kind == "list":
         problem = choose(c, n, want, label, item["typed"])
+    elif kind == "text" and item["date"]:   # a date box of the browser takes only 1995-03-08
+        d = re.fullmatch(r"(\d{1,2})[./-](\d{1,2})[./-](\d{4})", want)
+        c.js(f"(e => {{ Object.getOwnPropertyDescriptor(e.ownerDocument.defaultView.HTMLInputElement.prototype, 'value').set.call(e, {json.dumps(f'{d[3]}-{d[2]:0>2}-{d[1]:0>2}' if d else want)}); for (const t of ['input', 'change', 'blur']) e.dispatchEvent(new Event(t, {{bubbles: true}})); }})(P.get({n}))")
+        if want and not c.js(f"P.get({n}).value"):
+            problem = "write the date like 1995-03-08"
+        want = ""
     elif kind == "text":
         c.click(f"P.get({n})")
         c.js(f"(e => {{ e.focus(); e.select ? e.select() : getSelection().selectAllChildren(e); }})(P.get({n}))")
@@ -389,16 +418,20 @@ def main():
     if what == "fill":
         for a in args:
             n, _, value = a.partition("=")
-            print(fill(c, int(n), value) if n.isdigit() else f"{a}: write it like 3=text")
+            print(guarded(c, n, lambda: fill(c, int(n), value)) if n.isdigit() else f"{a}: write it like 3=text")
         for e in c.js("P.info()")["errors"]:
             print("the page says:", e[:300])
     elif what == "click":
         items = c.js("(P.items || []).map(({e, ...i}) => i)")
         n = int(args[0]) if args[0].isdigit() else 0
         label = items[n - 1]["label"] if 0 < n <= len(items) else ""
-        if (FINAL.search(label) or DELETE.search(label) and WHOLE.search(label)) and not any(i["secret"] for i in items) and not os.path.exists(ALLOW):   # signing in is fine
+        c.js(f"P.words = {json.dumps([FINAL.pattern, LAST_STEP.pattern])}")
+        final = FINAL.search(label) or n and items and c.js(f"(e => !!e && P.kind(e) === 'button' && P.final(e))(P.get({n}))")
+        signin = any(i["secret"] for i in items)
+        if (final or DELETE.search(label) and WHOLE.search(label)) and not signin and not os.path.exists(ALLOW):   # signing in is fine
             sys.exit(f"not pressed: {label!r} sends or deletes something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
-        if not args[0].isdigit() or not c.click(f"P.get({args[0]})"):
+        press = lambda: c.click(f"P.get({n})")
+        if not n or not (press() if final or signin else guarded(c, n, press)):
             sys.exit(f"there is no {args[0]}, run page again")
         time.sleep(0.3)
         end = time.time() + 20   # saving: the button is grey until the next page is there

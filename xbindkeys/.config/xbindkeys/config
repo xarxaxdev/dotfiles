@@ -11,9 +11,6 @@
 "networkmanager_dmenu -i"
 	control+alt + n
 
-"warpd --hint2 --click 1"
-	control+alt + Return
-
 "dmenu-emoji"
 	control+alt + j
 

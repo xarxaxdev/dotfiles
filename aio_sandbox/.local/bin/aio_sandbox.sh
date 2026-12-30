@@ -228,6 +228,7 @@ if ! running; then
   model=${LLM_GENERAL_MODEL:?is not set, export it first}
   mount=(-v "$shots:/shots:ro"); [[ -f $rules ]] && mount+=(-v "$rules:/etc/aio/AGENTS.md:ro")
   [[ -f $page ]] && mount+=(-v "$page:/usr/local/bin/page:ro")
+  [[ -f ${page%/*}/goose ]] && mount+=(-v "${page%/*}/goose:/usr/local/bin/goose:ro") # agent for scripts
   limit=${LLM_CONTEXT:+'"limit":{"context":'$LLM_CONTEXT',"input":'$((LLM_CONTEXT * 3 / 4))',"output":'$((LLM_CONTEXT / 4))'}'} # so OpenCode compacts in time
   llm_host=127.0.0.1
   [[ $vm ]] && llm_host=$(engine network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')

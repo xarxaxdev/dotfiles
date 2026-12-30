@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""See and use the page that is open in the sandbox's browser, with few and short steps.
+page                      what is on the page: numbered fields and buttons
+page fill N=VALUE ...     fill in many fields at once; lists get the closest option, "yes"/"no" for boxes, a path for files
+page click N              press a button or link; Submit and the like only when the person allowed it
+page goal "WHERE TO"      let Jev click its way there; stops at forms, at anything that sends or pays, and when unsure
+page open URL             go to the tab with this link, or open it in a new one
+page tabs [N]             list the tabs, or go to tab N
+page text [PART]          read what the page says, in parts if it is long"""
+import json, os, re, sys, time
+sys.path.insert(0, "/opt/aio_browser")   # where aio_sandbox.sh puts the other files of this folder
+
+from chrome import Chrome
+from fields import fill
+from jev import jev
+from safety import ALLOW, COOKIES, DELETE, FINAL, LAST_STEP, OTHERS, WHOLE, guarded
+
+
+def look(c, show=True):
+    items, info = c.js("P.scan()"), c.js("P.info()")
+    info["bot"] = bool(len(info["text"]) < 1500 and re.search(r"verify (that )?you('| a)re (a )?human|not a robot|just a moment|unusual traffic", info["title"] + info["text"], re.I))
+    if show:
+        print(f"{info['title']}\n{info['url']}")
+        if info["bot"]:
+            print("THIS IS A BOT CHECK: stop here")
+        for e in info["errors"]:
+            print("the page says:", e[:300])
+        fields = [(n, i) for n, i in enumerate(items, 1) if i["kind"] not in ("button", "link")]
+        form = fields[0][1]["form"] if fields else ""
+        for n, i in fields:
+            if i["form"] != form:
+                form = i["form"]
+                print(f"--- another form, its button: {form or 'none'}")
+            print(f"{n} [{i['kind']}] {i['label']}{' (required)' if i['must'] else ''}: {i['value'] or '(empty)'}{'   <- the page marks this as wrong' if i['bad'] else ''}")
+            if 0 < len(i["options"]) <= 12:
+                print("     options:", "; ".join(i["options"]))
+        press = [(n, i) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link")]
+        press = [x for x in press if not x[1]["menu"]][:60] + [x for x in press if x[1]["menu"]][:15]
+        print(" | ".join(f"{n} [{i['kind']}] {i['label']}" for n, i in press))
+        for o in info["outside"]:
+            print("not shown, embedded from another site:", o[:120])
+    return items, info
+
+
+def goal(c, want):
+    done = []
+    for _ in range(10):
+        items, info = look(c, show=False)
+        if info["bot"]:
+            break
+        no = next((n for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and COOKIES.search(i["label"]) and (info["url"], i["label"]) not in done), None)
+        if no:
+            print(f"cookies: {items[no - 1]['label']!r}")
+            done.append((info["url"], items[no - 1]["label"]))
+            c.click(f"P.get({no})")
+            c.settle()
+            continue
+        empty = [i for i in items if i["kind"] in ("text", "list", "select", "file") and not i["value"] and not i["menu"]]
+        if len(empty) > 2 or any(i["secret"] or i["kind"] == "file" for i in empty):   # one or two are often just a search or newsletter box
+            print("there is a form to fill in")
+            break
+        options = [(n, i["label"]) for n, i in enumerate(items, 1) if i["kind"] in ("button", "link") and not FINAL.search(i["label"]) and not DELETE.search(i["label"]) and not OTHERS.search(i["label"])
+                   and (info["url"], i["label"]) not in done]
+        options.sort(key=lambda o: items[o[0] - 1]["menu"])
+        o, p = jev("Which button or link leads on towards the goal?", [label for _, label in options], goal=want, page=info["title"], text=info["text"][:800])
+        if o is None:
+            before = c.js("P.state()")   # maybe the next page is still coming
+            time.sleep(3)
+            c.settle()
+            if c.js("P.state()") != before:
+                continue
+            print(f"not sure ({p:.0%})")
+            break
+        n, label = options[o]
+        print(f"clicking {label!r} ({p:.0%})")
+        done.append((info["url"], label))
+        c.click(f"P.get({n})")
+        c.settle()
+    look(c)
+
+
+def main():
+    what, args = (sys.argv[1] if len(sys.argv) > 1 else "look"), sys.argv[2:]
+    if what in ("-h", "--help") or what not in ("look", "fill", "click", "goal", "open", "tabs", "text") or what in ("fill", "click", "goal", "open") and not args:
+        sys.exit(__doc__)
+    c = Chrome()
+    if what == "fill":
+        for a in args:
+            n, _, value = a.partition("=")
+            print(guarded(c, n, lambda: fill(c, int(n), value)) if n.isdigit() else f"{a}: write it like 3=text")
+        for e in c.js("P.info()")["errors"]:
+            print("the page says:", e[:300])
+    elif what == "click":
+        items = c.js("(P.items || []).map(({e, ...i}) => i)")
+        n = int(args[0]) if args[0].isdigit() else 0
+        label = items[n - 1]["label"] if 0 < n <= len(items) else ""
+        c.js(f"P.words = {json.dumps([FINAL.pattern, LAST_STEP.pattern])}")
+        final = FINAL.search(label) or n and items and c.js(f"(e => !!e && P.kind(e) === 'button' && P.final(e))(P.get({n}))")
+        signin = any(i["secret"] for i in items) or n and items and c.js(f"P.account(P.get({n}))")
+        if (final or DELETE.search(label) and WHOLE.search(label)) and not signin and not os.path.exists(ALLOW):   # signing in is fine
+            sys.exit(f"not pressed: {label!r} sends or deletes something. Only the person may allow that, by making the file {ALLOW}. Stop and tell them what is ready.")
+        press = lambda: c.click(f"P.get({n})")
+        if not n or not (press() if final or signin else guarded(c, n, press)):
+            sys.exit(f"there is no {args[0]}, run page again")
+        time.sleep(0.3)
+        end = time.time() + 20   # saving: the button is grey until the next page is there
+        while time.time() < end and c.js(f"(e => !!e && e.isConnected && (e.disabled || e.getAttribute('aria-disabled') === 'true' || e.getAttribute('aria-busy') === 'true'))(P.items?.[{n} - 1]?.e)"):
+            time.sleep(0.3)
+        c.settle()
+        look(c)
+    elif what == "goal":
+        goal(c, " ".join(args))
+    elif what == "open":
+        if not re.match(r"https?://", args[0]):
+            sys.exit("write the whole link, with https://")
+        same = lambda url: re.sub(r"/+(?=\?|$)", "", re.sub(r"^https?://(www\.)?|#(?!/).*$", "", url))
+        there = next((t for t in c.tabs() if same(t["url"]) == same(args[0])), None)
+        if there:
+            print("already open, this is its tab:")
+            c.show(there["targetId"])
+        else:
+            c.show(c("Target.createTarget", url=args[0])["targetId"])
+            c.settle(15)
+        look(c)
+    elif what == "tabs":
+        tabs = c.tabs()
+        if args and args[0].isdigit() and 0 < int(args[0]) <= len(tabs):
+            c.show(tabs[int(args[0]) - 1]["targetId"])
+            look(c)
+        else:
+            for n, t in enumerate(tabs, 1):
+                print(n, t["title"][:80], t["url"][:150])
+    elif what == "text":
+        text = c.js("[document, ...[...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument } catch { } })].map(d => d?.body?.innerText || '').join('\\n')")
+        text, size = re.sub(r"\s*\n\s*", "\n", text).strip(), 12000
+        n, parts = int(args[0]) if args and args[0].isdigit() else 1, max(1, -(-len(text) // size))
+        print(text[(n - 1) * size:n * size])
+        if parts > 1:
+            print(f"--- part {n} of {parts}")
+    else:
+        look(c)
+
+
+main()

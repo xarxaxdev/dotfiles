@@ -19,6 +19,7 @@
 # voxtype           if installed, runs alongside the sandbox for local dictation
 # aio_isolation/    next to this script: the container (podman.sh) and the VM (kata.sh), each with its firewall
 # aio_harness/      next to this script: one file per agent program (opencode.sh, goose.sh) with its settings
+# aio_browser/      next to this script: the "page" command, quick browser use for the agents, with Jev
 # AGENTS.md         next to this script: rules for OpenCode in every project (optional)
 set -euo pipefail
 [[ ${1-} == down ]] && set -- stop
@@ -29,8 +30,8 @@ mem=${AIO_MEM:-8g}
 llm_port=${AIO_LLM_PORT:-11434} # host LLM server, same localhost port inside
 jev=${LLM_JEV_MODEL-}
 jev_port=${AIO_JEV_PORT:-11435} # its own ollama, so any LLM_BACKEND can run next to it
-rules=$(dirname "$(readlink -f "$0")")/AGENTS.md
-page=${rules%/*}/page # quick browser use, for the agents
+here=$(dirname "$(readlink -f "$0")")
+rules=$here/AGENTS.md
 name=aio-$(printf %s "$PWD" | cksum | cut -d' ' -f1) # one sandbox per directory
 
 run=${XDG_RUNTIME_DIR:-/tmp}
@@ -61,7 +62,7 @@ elif [[ ${1-} != @(stop|update) ]] && ! podman container exists "$name"; then
 fi
 
 # engine, box_opts, box_started and box_stopped: everything that differs between the two
-source "${rules%/*}/aio_isolation/$([[ $vm ]] && echo kata || echo podman).sh"
+source "$here/aio_isolation/$([[ $vm ]] && echo kata || echo podman).sh"
 running() { [[ $(engine container inspect -f '{{.State.Running}}' "$name" 2>/dev/null) == true ]]; }
 
 backend=${LLM_BACKEND:-ollama}
@@ -122,25 +123,13 @@ if ! llm_up; then
   done
 fi
 
-if [[ $jev ]]; then
-  export OLLAMA_HOST=127.0.0.1:$jev_port
-  if ! curl -sfo /dev/null "$OLLAMA_HOST/api/version"; then
-    setsid ollama serve >"$run/aio-jev.log" 2>&1 </dev/null &
-    echo $! >"$run/aio-jev.pid"
-    until curl -sfo /dev/null "$OLLAMA_HOST/api/version"; do
-      kill -0 $! 2>/dev/null || { echo "ollama for $jev failed to start, see $run/aio-jev.log" >&2; exit 1; }
-      sleep 1
-    done
-  fi
-  ollama show "$jev" >/dev/null 2>&1 || ollama pull "$jev"
-fi
+[[ ! $jev ]] || source "$here/aio_browser/jev.sh"
 
 echo "sandbox $name${vm:+ (Kata VM)}: $PWD (and everything under it) -> /workspace, read-write" >&2
 
 if ! running; then
   model=${LLM_GENERAL_MODEL:?is not set, export it first}
-  mount=(-v "$shots:/shots:ro")
-  [[ -f $page ]] && mount+=(-v "$page:/usr/local/bin/page:ro")
+  mount=(-v "$shots:/shots:ro" -v "$here/aio_browser:/opt/aio_browser:ro" -v "$here/aio_browser/page:/usr/local/bin/page:ro")
   llm_host=$(box_llm_host)
   vision='"attachment":true,"modalities":{"input":["text","image"],"output":["text"]}'
   if [[ $backend == ollama ]] && ! curl -s "http://127.0.0.1:$llm_port/api/show" -d '{"model":"'"$model"'"}' | grep -q '"vision"'; then vision=; fi
@@ -151,7 +140,7 @@ if ! running; then
     [[ ${LLM_ARGS-} == *"--vision off"* ]] && vision=
   fi
   env=()
-  for f in "${rules%/*}"/aio_harness/*.sh; do source "$f"; done # each adds its settings to env, and its files to mount
+  for f in "$here"/aio_harness/*.sh; do source "$f"; done # each adds its settings to env, and its files to mount
   box_opts
   engine run -d --name "$name" "${opts[@]}" --shm-size 2g --memory "$mem" \
     -e "OLLAMA_HOST=http://$llm_host:$llm_port" -e "LLM_BASE_URL=http://$llm_host:$llm_port/v1" \

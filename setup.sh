@@ -36,6 +36,8 @@ install_tailscale() {
   command -v systemctl >/dev/null \
     && sudo systemctl enable --now tailscaled \
     || echo "warning: could not enable tailscaled" >&2
+  sudo tailscale set --operator="$USER" \
+    || echo "warning: could not set tailscale operator (daemon not up yet?)" >&2
 }
   
 
@@ -184,73 +186,84 @@ EOF
   kwriteconfig6 "${kw[@]}" --key "Window One Desktop to the Right" "Ctrl+Shift+Alt+Right,Meta+Ctrl+Shift+Right,Window One Desktop to the Right"
 }
 
-main() {
-  local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
+install_base_pkgs() {
+  local pkgs=(
+    git git-lfs stow curl ghostscript nodejs npm kitty rsync nmap file
+    awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil
+    gammastep bemenu wl-clipboard xbindkeys grim slurp wtype kanshi wlr-randr
+    visidata podman podman-compose
+  )
   if command -v apt-get >/dev/null; then
-    vim_pkg=vim oath_pkg=oathtool xrandr_pkg=x11-xserver-utils xinput_pkg=xinput 
-     fd_pkg=fd-find pactl_pkg=pulseaudio-utils bt_pkg= notify_pkg=libnotify-bin 
-    bemenu_pkgs=bemenu  zbar_pkg=zbar-tools
+    pkgs+=(vim oathtool x11-xserver-utils xinput fd-find pulseaudio-utils libnotify-bin zbar-tools )
   else
-    vim_pkg=gvim oath_pkg=oath-toolkit xrandr_pkg=xorg-xrandr xinput_pkg=xorg-xinput
-    fd_pkg=fd pactl_pkg=libpulse bt_pkg=bluetui notify_pkg=libnotify
-    bemenu_pkgs="bemenu bemenu-x11 bemenu-wayland" zbar_pkg=zbar
+    pkgs+=(gvim oath-toolkit xorg-xrandr xorg-xinput fd libpulse libnotify zbar bluetui bemenu-x11 bemenu-wayland)
   fi
-  install_pkgs git git-lfs stow curl ghostscript "$vim_pkg" "$oath_pkg" nodejs npm kitty rsync nmap file \
-    "$xrandr_pkg" "$xinput_pkg" "$fd_pkg" "$pactl_pkg" ${bt_pkg:+"$bt_pkg"} \
-    awesome picom xcape autorandr j4-dmenu-desktop maim age xdotool xclip brightnessctl ddcutil \
-    $notify_pkg gammastep $bemenu_pkgs wl-clipboard xbindkeys grim slurp wtype kanshi wlr-randr \
-    visidata podman podman-compose "$zbar_pkg"
+  install_pkgs "${pkgs[@]}"
+}
 
-  # ddcutil setup
+setup_ddcutil() {
   echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null
-  getent group i2c >/dev/null && sudo usermod -aG i2c "$USER"
+  getent group i2c >/dev/null || return 0
+  sudo usermod -aG i2c "$USER"
+}
 
-  install_yay
-  if command -v yay >/dev/null; then
-    sudo timedatectl set-ntp true
-    sudo pacman -S --needed --noconfirm pipewire pipewire-pulse wireplumber
-    systemctl --user enable --now pipewire pipewire-pulse wireplumber \
-      || echo "warning: could not enable pipewire (no user session?)" >&2
-    yay -S --needed --noconfirm --mflags --ignorearch somewm \
-      || echo "warning: somewm AUR install failed" >&2
-    yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid falkon deno-stable-bin \
-      || echo "warning: (yt-dlp, dmenu-emoji, ttf-droid) AUR install failed" >&2
-    yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git \
-      || echo "warning: some AUR packages failed" >&2
-  fi
-  install_tailscale
-  sudo tailscale set --operator="$USER" \
-    || echo "warning: could not set tailscale operator (daemon not up yet?)" >&2
+install_aur_pkgs() {
+  command -v yay >/dev/null || return 0
+  sudo timedatectl set-ntp true
+  sudo pacman -S --needed --noconfirm pipewire pipewire-pulse wireplumber
+  systemctl --user enable --now pipewire pipewire-pulse wireplumber \
+    || echo "warning: could not enable pipewire (no user session?)" >&2
+  yay -S --needed --noconfirm --mflags --ignorearch somewm \
+    || echo "warning: somewm AUR install failed" >&2
+  yay -S --needed --noconfirm yt-dlp-nightly-bin yt-dlp-ejs dmenu-emoji ttf-droid falkon deno-stable-bin \
+    || echo "warning: (yt-dlp, dmenu-emoji, ttf-droid) AUR install failed" >&2
+  yay -S --needed --noconfirm --mflags --ignorearch networkmanager-dmenu-git \
+    || echo "warning: some AUR packages failed" >&2
+}
 
+stow_dotfiles() {
+  local repo=$1 dir=$2 f
   [[ -d $dir/.git ]] || git clone "$repo" "$dir"
   cd "$dir"
-
   for f in .bashrc .bash_profile .profile .bash_logout; do
       [[ -e ~/$f && ! -L ~/$f ]] && mv ~/"$f" ~/"$f.bak"
   done
   stow --no-folding --ignore='coc\.nvim/(node_modules|build)' -t "$HOME" */
+}
 
+# keyboard layouts + CapsLock -> Escape (X11), fixed US layout on the TTY
+setup_keyboard() {
+  command -v localectl >/dev/null || return 0
+  sudo localectl --no-convert set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape" \
+    && sudo localectl --no-convert set-keymap us \
+    || echo "warning: localectl failed, keyboard layout not configured" >&2
+}
+
+# Ubuntu servers with wifi: netplan hands the network to NetworkManager
+setup_networkmanager() {
+  local f=/etc/netplan/99-renderer.yaml
+  command -v netplan >/dev/null && compgen -G '/sys/class/net/wl*' >/dev/null || return 0
+  [[ -f $f ]] && return 0
+  install_pkgs network-manager wpasupplicant
+  printf 'network:\n  version: 2\n  renderer: NetworkManager\n' | sudo install -m 600 /dev/stdin "$f"
+  echo "NetworkManager takes over the network at the next reboot"
+}
+
+main() {
+  local repo=https://github.com/xarxaxdev/dotfiles dir=$HOME/dotfiles
+  install_base_pkgs
+  setup_ddcutil
+  install_yay
+  install_aur_pkgs
+  install_tailscale
+  stow_dotfiles "$repo" "$dir"
   enable_timers
-
   setup_git_profiles
-
   desktop_settings "$dir"
-
   setup_pinetab2
-
   setup_nitro
-
   setup_kde_shortcuts
-
   build_coc "$dir"
-
-  # keyboard layouts + CapsLock -> Escape (X11), fixed US layout on the TTY
-  if command -v localectl >/dev/null; then
-    sudo localectl --no-convert set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape" \
-      && sudo localectl --no-convert set-keymap us \
-      || echo "warning: localectl failed, keyboard layout not configured" >&2
-  fi
-
+  setup_keyboard
 }
 main "$@"
-

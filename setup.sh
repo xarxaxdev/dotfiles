@@ -231,12 +231,17 @@ stow_dotfiles() {
   stow --no-folding --ignore='coc\.nvim/(node_modules|build)' -t "$HOME" */
 }
 
-# keyboard layouts + CapsLock -> Escape (X11), fixed US layout on the TTY
+# keyboard layouts + CapsLock -> Escape; US first
 setup_keyboard() {
-  command -v localectl >/dev/null || return 0
-  sudo localectl --no-convert set-x11-keymap "us,de,es" "" ",,cat" "grp:alt_space_toggle,caps:escape" \
-    && sudo localectl --no-convert set-keymap us \
-    || echo "warning: localectl failed, keyboard layout not configured" >&2
+  local layouts='us,de,es' variants=',,cat' options='grp:alt_space_toggle,caps:escape'
+  if command -v apt-get >/dev/null; then   # Debian/Ubuntu block localectl; this file covers X11 and TTY
+    printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS="%s"\nBACKSPACE="guess"\n' \
+      "$layouts" "$variants" "$options" | sudo tee /etc/default/keyboard >/dev/null
+  elif command -v localectl >/dev/null; then
+    sudo localectl --no-convert set-x11-keymap "$layouts" "" "$variants" "$options" \
+      && sudo localectl --no-convert set-keymap us \
+      || echo "warning: localectl failed, keyboard layout not configured" >&2
+  fi
 }
 
 # Ubuntu servers with wifi: netplan hands the network to NetworkManager
